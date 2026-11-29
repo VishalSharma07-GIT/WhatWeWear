@@ -17,16 +17,25 @@ class GarmentExtractor @Inject constructor() {
         SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
     )
 
+    // The old version: the garment on a beige background
     suspend fun extract(source: Bitmap, box: List<Int>): Bitmap =
         withContext(Dispatchers.Default) {
             val cropped = crop(source, box)
-            val foreground = try {
-                segmenter.process(InputImage.fromBitmap(cropped, 0)).await().foregroundBitmap
-            } catch (e: Exception) {
-                null // model not ready: fall back to the plain crop
-            }
-            compose(trim(foreground) ?: cropped)
+            compose(trim(segment(cropped)) ?: cropped)
         }
+
+    // The new version: only the garment, with a transparent background
+    suspend fun extractTransparent(source: Bitmap, box: List<Int>): Bitmap =
+        withContext(Dispatchers.Default) {
+            val cropped = crop(source, box)
+            pad(trim(segment(cropped)) ?: cropped)
+        }
+
+    private suspend fun segment(bitmap: Bitmap): Bitmap? = try {
+        segmenter.process(InputImage.fromBitmap(bitmap, 0)).await().foregroundBitmap
+    } catch (e: Exception) {
+        null // model not ready: fall back to the plain crop
+    }
 
     private fun crop(src: Bitmap, box: List<Int>): Bitmap {
         if (box.size != 4) return src
@@ -50,6 +59,7 @@ class GarmentExtractor @Inject constructor() {
         return Bitmap.createBitmap(src, l, t, r - l, b - t)
     }
 
+    // Cuts away empty transparent edges. Returns null if the cutout looks wrong (too small).
     private fun trim(bmp: Bitmap?): Bitmap? {
         if (bmp == null) return null
         val w = bmp.width
@@ -69,12 +79,21 @@ class GarmentExtractor @Inject constructor() {
         return Bitmap.createBitmap(bmp, minX, minY, maxX - minX + 1, maxY - minY + 1)
     }
 
+    // The garment on the old beige background
     private fun compose(item: Bitmap): Bitmap {
         val pad = (maxOf(item.width, item.height) * 0.08f).toInt()
         val out = Bitmap.createBitmap(item.width + pad * 2, item.height + pad * 2, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         canvas.drawColor(0xFFF2EBE4.toInt())
         canvas.drawBitmap(item, pad.toFloat(), pad.toFloat(), null)
+        return out
+    }
+
+    // The garment with a little transparent space around it
+    private fun pad(item: Bitmap): Bitmap {
+        val pad = (maxOf(item.width, item.height) * 0.06f).toInt()
+        val out = Bitmap.createBitmap(item.width + pad * 2, item.height + pad * 2, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(item, pad.toFloat(), pad.toFloat(), null)
         return out
     }
 }

@@ -42,7 +42,7 @@ class AddClothingViewModel @Inject constructor(
 
                 // Cut out only the garment. If this fails, we still keep the AI result.
                 val clean = try {
-                    ImageCompressor.bitmapToDataUri(extractor.extract(bitmap, result.box))
+                    ImageCompressor.bitmapToDataUri(extractor.extractTransparent(bitmap, result.box))
                 } catch (e: Exception) {
                     Log.e("AiAnalyzer", "Cutout failed", e)
                     null

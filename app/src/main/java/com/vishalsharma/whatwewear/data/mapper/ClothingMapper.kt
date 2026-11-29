@@ -8,7 +8,8 @@ fun ClothingDto.toDomain() = ClothingItem(
     imageUri = imageUrl, color = color, size = size,
     season = season, occasion = occasion,
     type = type, createdAt = createdAt,
-    wearCount = wearCount, lastWornAt = lastWornAt
+    wearCount = wearCount, lastWornAt = lastWornAt,
+    isFavorite = favorite
 )
 
 fun ClothingItem.toDto() = ClothingDto(
@@ -17,5 +18,6 @@ fun ClothingItem.toDto() = ClothingDto(
     imageUrl = imageUri.orEmpty(),
     season = season, occasion = occasion,
     createdAt = createdAt,
-    wearCount = wearCount, lastWornAt = lastWornAt
+    wearCount = wearCount, lastWornAt = lastWornAt,
+    favorite = isFavorite
 )

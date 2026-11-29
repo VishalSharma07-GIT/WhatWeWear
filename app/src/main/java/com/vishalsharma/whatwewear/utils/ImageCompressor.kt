@@ -6,8 +6,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
 import java.io.ByteArrayOutputStream
+import androidx.core.graphics.scale
 
 object ImageCompressor {
 
@@ -48,6 +50,8 @@ object ImageCompressor {
         return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
     fun bitmapToDataUri(bitmap: Bitmap, maxSize: Int = 800, quality: Int = 80): String {
+        if (bitmap.hasAlpha()) return bitmapToWebpDataUri(bitmap, maxSize)
+
         val scale = minOf(1f, maxSize.toFloat() / maxOf(bitmap.width, bitmap.height))
         val scaled = if (scale < 1f)
             Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
@@ -55,6 +59,28 @@ object ImageCompressor {
         val out = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
         return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    // Transparent pictures: WebP keeps the see-through background and stays small
+    private fun bitmapToWebpDataUri(bitmap: Bitmap, maxSize: Int): String {
+        var size = maxSize
+        while (true) {
+            val scale = minOf(1f, size.toFloat() / maxOf(bitmap.width, bitmap.height))
+            val scaled = if (scale < 1f)
+                bitmap.scale(
+                    (bitmap.width * scale).toInt().coerceAtLeast(1),
+                    (bitmap.height * scale).toInt().coerceAtLeast(1)
+                )
+            else bitmap
+            val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY
+            else Bitmap.CompressFormat.WEBP
+            val out = ByteArrayOutputStream()
+            scaled.compress(format, 85, out)
+            val uri = "data:image/webp;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            // Stay well under the 800,000 character limit in the database rules
+            if (uri.length <= 450_000 || size <= 320) return uri
+            size = (size * 0.8f).toInt()
+        }
     }
     // Turns a photo address (phone file or saved text image) into a Bitmap, correctly rotated
     fun toBitmap(context: Context, source: String, maxSize: Int = 1600): Bitmap {

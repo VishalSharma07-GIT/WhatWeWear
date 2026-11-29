@@ -94,7 +94,7 @@ fun ChipGroup(
     }
 }
 
-private fun swatchColor(name: String): Color = when (name.lowercase()) {
+fun swatchColor(name: String): Color = when (name.lowercase()) {
     "black" -> Color(0xFF1A1A1A)
     "white" -> Color(0xFFFFFFFF)
     "blue" -> Color(0xFF3F6CB5)

@@ -1,46 +1,44 @@
 package com.vishalsharma.whatwewear.presentation.wardrobe.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vishalsharma.whatwewear.presentation.components.FlatButton
+import com.vishalsharma.whatwewear.ui.theme.AppColors
+import com.vishalsharma.whatwewear.ui.theme.AppFonts
 
 @Composable
-fun EmptyWardrobeState(
-    onAddClothingClick: () -> Unit
-) {
-
+fun EmptyWardrobeState(onAddClothingClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 20.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-
         Text(
             text = "Your wardrobe is empty",
-            style = MaterialTheme.typography.titleLarge
+            fontFamily = AppFonts.Sans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp,
+            color = AppColors.Ink
         )
-
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Start adding clothes to build your wardrobe.",
-            style = MaterialTheme.typography.bodyMedium
+            text = "Add a photo of a piece to get started.",
+            fontFamily = AppFonts.Sans,
+            fontSize = 16.sp,
+            color = AppColors.Muted
         )
-
-        TextButton(
-            onClick = onAddClothingClick
-        ) {
-            Text(
-                text = "Add Clothing"
-            )
-        }
+        Spacer(modifier = Modifier.height(24.dp))
+        FlatButton(text = "Add an item", onClick = onAddClothingClick)
     }
 }

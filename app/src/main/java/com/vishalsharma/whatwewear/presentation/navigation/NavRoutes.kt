@@ -17,4 +17,5 @@ object NavRoutes {
     const val ClothingDetails = "clothing_details"
     const val EditClothing = "edit_clothing"
     const val Profile = "profile"
+    const val Worn = "worn"
 }

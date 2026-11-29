@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val SAVE_WAIT_MS = 5000L
 
@@ -84,7 +85,7 @@ class WardrobeViewModel @Inject constructor(
                 val imageUrl = resolveImageUrl(item)
                 // Offline, Firestore only answers once the server is reachable.
                 // After a few seconds we treat the save as done: it is stored on the phone and syncs later.
-                val answered = withTimeoutOrNull(SAVE_WAIT_MS) {
+                val answered = withTimeoutOrNull(SAVE_WAIT_MS.milliseconds) {
                     wardrobeRepository.saveClothing(item.toDto().copy(imageUrl = imageUrl))
                     true
                 }
@@ -125,6 +126,15 @@ class WardrobeViewModel @Inject constructor(
                 wardrobeRepository.deleteClothing(clothingId)
             } catch (e: Exception) {
                 Log.e("WardrobeFirebase", "Failed to delete clothing", e)
+            }
+        }
+    }
+    fun setFavorite(id: String, favorite: Boolean) {
+        viewModelScope.launch {
+            try {
+                wardrobeRepository.setFavorite(id, favorite)
+            } catch (e: Exception) {
+                Log.e("WardrobeFirebase", "Failed to update favourite", e)
             }
         }
     }

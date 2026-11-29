@@ -1,20 +1,23 @@
 package com.vishalsharma.whatwewear.presentation.navigation
 
 import android.net.Uri
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextStyle
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
-import com.vishalsharma.whatwewear.presentation.add.AddClothingScreen
+import com.vishalsharma.whatwewear.presentation.add.AddClothingViewModel
+import com.vishalsharma.whatwewear.presentation.add.AddItemSheet
 import com.vishalsharma.whatwewear.presentation.add.CameraCaptureSheet
+import com.vishalsharma.whatwewear.presentation.add.NewItemSheet
 import com.vishalsharma.whatwewear.presentation.auth.LoginScreen
 import com.vishalsharma.whatwewear.presentation.clothingdetails.ClothingDetailsScreen
 import com.vishalsharma.whatwewear.presentation.editclothing.EditClothingScreen
@@ -26,202 +29,246 @@ import com.vishalsharma.whatwewear.presentation.signup.SignupScreen
 import com.vishalsharma.whatwewear.presentation.splash.SplashScreen
 import com.vishalsharma.whatwewear.presentation.wardrobe.WardrobeScreen
 import com.vishalsharma.whatwewear.presentation.wardrobe.WardrobeViewModel
+import com.vishalsharma.whatwewear.presentation.worn.WornScreen
+import com.vishalsharma.whatwewear.ui.theme.AppFonts
 
 @Composable
 fun AppNavGraph() {
     val navController = rememberNavController()
     val wardrobeViewModel: WardrobeViewModel = hiltViewModel()
+    val addViewModel: AddClothingViewModel = hiltViewModel()
+
+    var showAddSheet by remember { mutableStateOf(false) }
     var showCamera by remember { mutableStateOf(false) }
+    // The photos waiting to be added. Each one gets its own "New item" sheet.
+    var photoQueue by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var queueIndex by remember { mutableStateOf(0) }
 
-    NavHost(
-        navController = navController,
-        startDestination = NavRoutes.Splash
-    ) {
+    fun startAdding(photos: List<Uri>) {
+        addViewModel.reset()
+        queueIndex = 0
+        photoQueue = photos
+    }
 
-        composable(NavRoutes.Splash) {
-            SplashScreen(
-                onNavigationDecided = { hasCompletedOnboarding, isLoggedIn ->
-                    when {
-                        !hasCompletedOnboarding -> {
-                            navController.navigate(NavRoutes.Onboarding) {
-                                popUpTo(NavRoutes.Splash) { inclusive = true }
+    fun finishAdding() {
+        photoQueue = emptyList()
+        addViewModel.reset()
+    }
+
+    ProvideTextStyle(TextStyle(fontFamily = AppFonts.Sans)) {
+
+        NavHost(
+            navController = navController,
+            startDestination = NavRoutes.Splash
+        ) {
+
+            composable(NavRoutes.Splash) {
+                SplashScreen(
+                    onNavigationDecided = { hasCompletedOnboarding, isLoggedIn ->
+                        when {
+                            !hasCompletedOnboarding -> {
+                                navController.navigate(NavRoutes.Onboarding) {
+                                    popUpTo(NavRoutes.Splash) { inclusive = true }
+                                }
+                            }
+                            isLoggedIn -> {
+                                navController.navigate(NavRoutes.Home) {
+                                    popUpTo(NavRoutes.Splash) { inclusive = true }
+                                }
+                            }
+                            else -> {
+                                navController.navigate(NavRoutes.Login) {
+                                    popUpTo(NavRoutes.Splash) { inclusive = true }
+                                }
                             }
                         }
-                        isLoggedIn -> {
-                            navController.navigate(NavRoutes.Home) {
-                                popUpTo(NavRoutes.Splash) { inclusive = true }
-                            }
-                        }
-                        else -> {
-                            navController.navigate(NavRoutes.Login) {
-                                popUpTo(NavRoutes.Splash) { inclusive = true }
-                            }
-                        }
-                    }
-                }
-            )
-        }
-
-        composable(NavRoutes.Onboarding) {
-            OnboardingScreen(navController = navController)
-        }
-
-        composable(NavRoutes.Login) {
-            LoginScreen(
-                onLoginSuccess = {
-                    navController.navigate(NavRoutes.Home) {
-                        popUpTo(NavRoutes.Login) { inclusive = true }
-                    }
-                },
-                onSignupClick = { navController.navigate(NavRoutes.Signup) },
-                onForgotPasswordClick = { navController.navigate(NavRoutes.ForgotPassword) }
-            )
-        }
-
-        composable(NavRoutes.Signup) {
-            SignupScreen(
-                onLoginClick = { navController.popBackStack() },
-                onSignupSuccess = {
-                    navController.navigate(NavRoutes.Home) {
-                        popUpTo(NavRoutes.Login) { inclusive = true }
-                    }
-                }
-            )
-        }
-
-        composable(NavRoutes.ForgotPassword) {
-            ForgotPasswordScreen(
-                onEmailSent = { navController.popBackStack() },
-                onBackClick = {navController.popBackStack()})
-        }
-
-        composable(NavRoutes.Home) {
-            MainAppScaffold(
-
-                navController = navController,
-                onAddClick = { showCamera = true }
-            ) {
-                HomeScreen(
-                    onAddClothingClick = { showCamera = true },
-                    onWardrobeClick = { navController.navigate(NavRoutes.Wardrobe) },
-                    onClothingClick = { id ->
-                        navController.navigate("${NavRoutes.ClothingDetails}/$id")
-                    },
-                    onProfileClick = { navController.navigate(NavRoutes.Profile) }
-                )
-            }
-        }
-
-        composable(NavRoutes.Wardrobe) {
-            val clothingItems by wardrobeViewModel.clothingItems.collectAsStateWithLifecycle()
-            val isLoading by wardrobeViewModel.isLoading.collectAsStateWithLifecycle()
-            val loadError by wardrobeViewModel.loadError.collectAsStateWithLifecycle()
-
-            MainAppScaffold(
-                navController = navController,
-                onAddClick = { showCamera = true }
-            ) {
-                WardrobeScreen(
-                    clothingItems = clothingItems,
-                    isLoading = isLoading,
-                    loadError = loadError,
-                    onRetry = { wardrobeViewModel.retry() },
-                    onAddClothingClick = { showCamera = true },
-                    onClothingClick = { clothingId ->
-                        navController.navigate("${NavRoutes.ClothingDetails}/$clothingId")
                     }
                 )
             }
-        }
 
-        composable(route = "${NavRoutes.ClothingDetails}/{clothingId}") { backStackEntry ->
-            val clothingId = backStackEntry.arguments?.getString("clothingId")
-            val clothingItem = clothingId?.let { wardrobeViewModel.getClothingById(it) }
+            composable(NavRoutes.Onboarding) {
+                OnboardingScreen(navController = navController)
+            }
 
-            if (clothingItem != null) {
-                ClothingDetailsScreen(
-                    clothingItem = clothingItem,
-                    onEditClick = {
-                        navController.navigate("${NavRoutes.EditClothing}/${clothingItem.id}")
+            composable(NavRoutes.Login) {
+                LoginScreen(
+                    onLoginSuccess = {
+                        navController.navigate(NavRoutes.Home) {
+                            popUpTo(NavRoutes.Login) { inclusive = true }
+                        }
                     },
-
-                    onDeleteClick = {
-                        wardrobeViewModel.deleteClothing(clothingItem.id)
-                        navController.popBackStack()
-                    },
-                    onBackClick = { navController.popBackStack() },
-
+                    onSignupClick = { navController.navigate(NavRoutes.Signup) },
+                    onForgotPasswordClick = { navController.navigate(NavRoutes.ForgotPassword) }
                 )
             }
-        }
 
-        composable(route = "${NavRoutes.EditClothing}/{clothingId}") { backStackEntry ->
-            val clothingId = backStackEntry.arguments?.getString("clothingId")
-            val clothingItem = clothingId?.let { wardrobeViewModel.getClothingById(it) }
+            composable(NavRoutes.Signup) {
+                SignupScreen(
+                    onLoginClick = { navController.popBackStack() },
+                    onSignupSuccess = {
+                        navController.navigate(NavRoutes.Home) {
+                            popUpTo(NavRoutes.Login) { inclusive = true }
+                        }
+                    }
+                )
+            }
 
-            if (clothingItem != null) {
-                EditClothingScreen(
-                    clothingItem = clothingItem,
-                    onClothingUpdated = { updatedItem ->
-                        wardrobeViewModel.updateClothing(updatedItem)
-                        navController.popBackStack()
-                    },
+            composable(NavRoutes.ForgotPassword) {
+                ForgotPasswordScreen(
+                    onEmailSent = { navController.popBackStack() },
                     onBackClick = { navController.popBackStack() }
                 )
             }
-        }
 
-        // The photo from the camera sheet is passed in as an optional argument
-        composable(
-            route = "${NavRoutes.AddClothing}?photo={photo}",
-            arguments = listOf(
-                navArgument("photo") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
+            composable(NavRoutes.Home) {
+                MainAppScaffold(
+                    navController = navController,
+                    onAddClick = { showAddSheet = true }
+                ) {
+                    HomeScreen(
+                        onAddClothingClick = { showAddSheet = true },
+                        onWardrobeClick = { navController.navigate(NavRoutes.Wardrobe) },
+                        onClothingClick = { id ->
+                            navController.navigate("${NavRoutes.ClothingDetails}/$id")
+                        },
+                        onProfileClick = { navController.navigate(NavRoutes.Profile) }
+                    )
                 }
-            )
-        ) { backStackEntry ->
-            AddClothingScreen(
-                initialPhoto = backStackEntry.arguments?.getString("photo"),
-                onClothingSaved = { clothingItem, onResult ->
-                    wardrobeViewModel.addClothing(clothingItem) { success ->
-                        onResult(success)
-                        if (success) {
+            }
+
+            composable(NavRoutes.Wardrobe) {
+                val clothingItems by wardrobeViewModel.clothingItems.collectAsStateWithLifecycle()
+                val isLoading by wardrobeViewModel.isLoading.collectAsStateWithLifecycle()
+                val loadError by wardrobeViewModel.loadError.collectAsStateWithLifecycle()
+
+                MainAppScaffold(
+                    navController = navController,
+                    onAddClick = { showAddSheet = true }
+                ) {
+                    WardrobeScreen(
+                        clothingItems = clothingItems,
+                        isLoading = isLoading,
+                        loadError = loadError,
+                        onRetry = { wardrobeViewModel.retry() },
+                        onAddClothingClick = { showAddSheet = true },
+                        onClothingClick = { clothingId ->
+                            navController.navigate("${NavRoutes.ClothingDetails}/$clothingId")
+                        }
+                    )
+                }
+            }
+
+            composable(NavRoutes.Worn) {
+                MainAppScaffold(
+                    navController = navController,
+                    onAddClick = { showAddSheet = true }
+                ) {
+                    WornScreen()
+                }
+            }
+
+            composable(NavRoutes.Profile) {
+                MainAppScaffold(
+                    navController = navController,
+                    onAddClick = { showAddSheet = true }
+                ) {
+                    ProfileScreen(
+                        onLoggedOut = {
+                            navController.navigate(NavRoutes.Login) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+            }
+
+            composable(route = "${NavRoutes.ClothingDetails}/{clothingId}") { backStackEntry ->
+                val clothingId = backStackEntry.arguments?.getString("clothingId")
+                val clothingItem = clothingId?.let { wardrobeViewModel.getClothingById(it) }
+
+                if (clothingItem != null) {
+                    ClothingDetailsScreen(
+                        clothingItem = clothingItem,
+                        onEditClick = {
+                            navController.navigate("${NavRoutes.EditClothing}/${clothingItem.id}")
+                        },
+                        onDeleteClick = {
+                            wardrobeViewModel.deleteClothing(clothingItem.id)
                             navController.popBackStack()
-                        }
-                    }
+                        },
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+            }
+
+            composable(route = "${NavRoutes.EditClothing}/{clothingId}") { backStackEntry ->
+                val clothingId = backStackEntry.arguments?.getString("clothingId")
+                val clothingItem = clothingId?.let { wardrobeViewModel.getClothingById(it) }
+
+                if (clothingItem != null) {
+                    EditClothingScreen(
+                        clothingItem = clothingItem,
+                        onClothingUpdated = { updatedItem ->
+                            wardrobeViewModel.updateClothing(updatedItem)
+                            navController.popBackStack()
+                        },
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
+
+        // "Add an item": take a photo, or choose one or many from the gallery
+        if (showAddSheet) {
+            AddItemSheet(
+                onDismiss = { showAddSheet = false },
+                onTakePhoto = {
+                    showAddSheet = false
+                    showCamera = true
+                },
+                onPhotosPicked = { uris ->
+                    showAddSheet = false
+                    startAdding(uris)
                 }
             )
         }
 
-        composable(NavRoutes.Profile) {
-            MainAppScaffold(
-                navController = navController,
-                onAddClick = { showCamera = true }
-            ) {
-                ProfileScreen(
-                    onLoggedOut = {
-                        navController.navigate(NavRoutes.Login) {
-                            popUpTo(navController.graph.id) { inclusive = true }
-                            launchSingleTop = true
+        if (showCamera) {
+            CameraCaptureSheet(
+                onDismiss = { showCamera = false },
+                onPhotoReady = { uri ->
+                    showCamera = false
+                    startAdding(listOf(uri))
+                }
+            )
+        }
+
+        // "New item": one sheet per photo, in order
+        if (photoQueue.isNotEmpty()) {
+            key(queueIndex) {
+                NewItemSheet(
+                    photo = photoQueue[queueIndex],
+                    positionLabel = if (photoQueue.size > 1) {
+                        "${queueIndex + 1} of ${photoQueue.size}"
+                    } else null,
+                    viewModel = addViewModel,
+                    onDismiss = { finishAdding() },
+                    onSave = { item, onResult ->
+                        wardrobeViewModel.addClothing(item) { success ->
+                            onResult(success)
+                            if (success) {
+                                if (queueIndex + 1 < photoQueue.size) {
+                                    addViewModel.reset()
+                                    queueIndex += 1
+                                } else {
+                                    finishAdding()
+                                }
+                            }
                         }
                     }
                 )
             }
         }
     }
-
-    if (showCamera) {
-        CameraCaptureSheet(
-            onDismiss = { showCamera = false },
-            onPhotoReady = { uri ->
-                showCamera = false
-                navController.navigate(
-                    "${NavRoutes.AddClothing}?photo=${Uri.encode(uri.toString())}"
-                )
-            }
-        )
-    }
-
 }

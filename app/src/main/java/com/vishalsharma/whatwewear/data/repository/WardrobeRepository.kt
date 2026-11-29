@@ -143,4 +143,7 @@ class WardrobeRepository @Inject constructor(
         }
         batch.commit().await()
     }
+    suspend fun setFavorite(id: String, favorite: Boolean) {
+        collection().document(id).update("favorite", favorite).await()
+    }
 }

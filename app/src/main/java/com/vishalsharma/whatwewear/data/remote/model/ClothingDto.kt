@@ -13,5 +13,6 @@ data class ClothingDto(
     val occasion: String = "",
     val createdAt: Long = 0L,
     val wearCount: Int = 0,
-    val lastWornAt: Long = 0L
+    val lastWornAt: Long = 0L,
+    val favorite: Boolean = false
 )
