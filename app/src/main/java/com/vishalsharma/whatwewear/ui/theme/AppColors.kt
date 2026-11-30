@@ -42,9 +42,12 @@ object AppColors {
     val TileTan = Color(0xFFEADFCF)
     val TileCream = Color(0xFFE6E1D6)
     val TileGrey = Color(0xFFE0E1E2)
+    val HeroPanel = Color(0xFFDCD6C8)
     val TileSky = Color(0xFFE0E5E9)
     val TileKhaki = Color(0xFFE8E1D3)
 
     // Kept for the older forms
     val PillFill = Color(0xFFE6E4DE)
+    val OnboardingCream = Color(0xFFFBF3DB)
+    val DotInactive = Color(0xFFDAD8D2)
 }

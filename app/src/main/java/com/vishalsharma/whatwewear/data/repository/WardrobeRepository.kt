@@ -146,4 +146,55 @@ class WardrobeRepository @Inject constructor(
     suspend fun setFavorite(id: String, favorite: Boolean) {
         collection().document(id).update("favorite", favorite).await()
     }
+    // Adds one piece to a day's log and counts one more wear
+    suspend fun addPieceToDay(
+        dateKey: String,
+        itemIds: List<String>,
+        occasion: String,
+        wornAt: Long,
+        pieceId: String
+    ) {
+        val user = userDocument()
+        val batch = firestore.batch()
+        batch.set(
+            user.collection("wearLog").document(dateKey),
+            WearLogDto(date = dateKey, itemIds = itemIds, occasion = occasion, wornAt = wornAt)
+        )
+        batch.update(
+            user.collection("clothing").document(pieceId),
+            mapOf(
+                "wearCount" to FieldValue.increment(1),
+                "lastWornAt" to wornAt
+            )
+        )
+        batch.commit().await()
+    }
+
+    // Takes one piece out of a day's log. If nothing is left, the day's log is deleted.
+    suspend fun removePieceFromDay(
+        dateKey: String,
+        remainingIds: List<String>,
+        occasion: String,
+        wornAt: Long,
+        pieceId: String,
+        newWearCount: Int,
+        newLastWornAt: Long
+    ) {
+        val user = userDocument()
+        val batch = firestore.batch()
+        val logRef = user.collection("wearLog").document(dateKey)
+        if (remainingIds.isEmpty()) {
+            batch.delete(logRef)
+        } else {
+            batch.set(
+                logRef,
+                WearLogDto(date = dateKey, itemIds = remainingIds, occasion = occasion, wornAt = wornAt)
+            )
+        }
+        batch.update(
+            user.collection("clothing").document(pieceId),
+            mapOf("wearCount" to newWearCount, "lastWornAt" to newLastWornAt)
+        )
+        batch.commit().await()
+    }
 }

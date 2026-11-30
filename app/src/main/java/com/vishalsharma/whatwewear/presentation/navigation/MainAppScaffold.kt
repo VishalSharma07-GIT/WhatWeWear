@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.vishalsharma.whatwewear.presentation.components.OfflineBanner
-import com.vishalsharma.whatwewear.presentation.home.components.BottomNavigationBar
+import com.vishalsharma.whatwewear.presentation.navigation.components.BottomNavigationBar
 
 @Composable
 fun MainAppScaffold(

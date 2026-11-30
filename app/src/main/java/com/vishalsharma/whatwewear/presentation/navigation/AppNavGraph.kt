@@ -31,6 +31,7 @@ import com.vishalsharma.whatwewear.presentation.wardrobe.WardrobeScreen
 import com.vishalsharma.whatwewear.presentation.wardrobe.WardrobeViewModel
 import com.vishalsharma.whatwewear.presentation.worn.WornScreen
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import java.time.LocalDate
 
 @Composable
 fun AppNavGraph() {
@@ -127,11 +128,12 @@ fun AppNavGraph() {
                 ) {
                     HomeScreen(
                         onAddClothingClick = { showAddSheet = true },
+                        onTakePhoto = { showCamera = true },
+                        onPhotosPicked = { uris -> startAdding(uris) },
                         onWardrobeClick = { navController.navigate(NavRoutes.Wardrobe) },
                         onClothingClick = { id ->
                             navController.navigate("${NavRoutes.ClothingDetails}/$id")
-                        },
-                        onProfileClick = { navController.navigate(NavRoutes.Profile) }
+                        }
                     )
                 }
             }
@@ -163,7 +165,11 @@ fun AppNavGraph() {
                     navController = navController,
                     onAddClick = { showAddSheet = true }
                 ) {
-                    WornScreen()
+                    WornScreen(
+                        onClothingClick = { id ->
+                            navController.navigate("${NavRoutes.ClothingDetails}/$id")
+                        }
+                    )
                 }
             }
 
@@ -185,11 +191,26 @@ fun AppNavGraph() {
 
             composable(route = "${NavRoutes.ClothingDetails}/{clothingId}") { backStackEntry ->
                 val clothingId = backStackEntry.arguments?.getString("clothingId")
-                val clothingItem = clothingId?.let { wardrobeViewModel.getClothingById(it) }
+                val items by wardrobeViewModel.clothingItems.collectAsStateWithLifecycle()
+                val wearLogs by wardrobeViewModel.wearLogs.collectAsStateWithLifecycle()
+                val clothingItem = items.firstOrNull { it.id == clothingId }
+                val todayKey = LocalDate.now().toString()
 
                 if (clothingItem != null) {
                     ClothingDetailsScreen(
                         clothingItem = clothingItem,
+                        isWornToday = wearLogs.any {
+                            it.date == todayKey && clothingItem.id in it.itemIds
+                        },
+                        onToggleFavorite = {
+                            wardrobeViewModel.setFavorite(clothingItem.id, !clothingItem.isFavorite)
+                        },
+                        onMarkWorn = { onResult ->
+                            wardrobeViewModel.markWornToday(clothingItem, onResult)
+                        },
+                        onUnmarkWorn = { onResult ->
+                            wardrobeViewModel.unmarkWornToday(clothingItem, onResult)
+                        },
                         onEditClick = {
                             navController.navigate("${NavRoutes.EditClothing}/${clothingItem.id}")
                         },
@@ -201,7 +222,6 @@ fun AppNavGraph() {
                     )
                 }
             }
-
             composable(route = "${NavRoutes.EditClothing}/{clothingId}") { backStackEntry ->
                 val clothingId = backStackEntry.arguments?.getString("clothingId")
                 val clothingItem = clothingId?.let { wardrobeViewModel.getClothingById(it) }

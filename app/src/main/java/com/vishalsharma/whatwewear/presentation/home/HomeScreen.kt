@@ -1,57 +1,61 @@
 package com.vishalsharma.whatwewear.presentation.home
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -61,16 +65,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImage
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
+import com.vishalsharma.whatwewear.presentation.components.FlatButton
 import com.vishalsharma.whatwewear.ui.theme.AppColors
+import com.vishalsharma.whatwewear.ui.theme.AppFonts
 import com.vishalsharma.whatwewear.utils.rememberImageModel
-import kotlinx.coroutines.launch
+import com.vishalsharma.whatwewear.utils.tileColor
+import com.vishalsharma.whatwewear.utils.typeAndColor
+import kotlinx.coroutines.awaitCancellation
 
 @Composable
 fun HomeScreen(
     onAddClothingClick: () -> Unit,
+    onTakePhoto: () -> Unit,
+    onPhotosPicked: (List<Uri>) -> Unit,
+    onWardrobeClick: () -> Unit,
     onClothingClick: (String) -> Unit,
-    onProfileClick: () -> Unit,
-    onWardrobeClick: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,21 +87,41 @@ fun HomeScreen(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
 
-    // The day waiting for the "Unwear?" confirmation
-    var confirmUnwearKey by remember { mutableStateOf<String?>(null) }
-    val todayKey = state.days.getOrNull(state.todayIndex)?.dateKey
+    var confirmUnmark by remember { mutableStateOf(false) }
 
-    fun toast(message: String) =
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-
-    fun saveFailed(ok: Boolean) {
-        if (!ok) toast("Couldn't save. Check your connection and try again.")
+    fun saveResult(ok: Boolean) {
+        if (!ok) {
+            Toast.makeText(
+                context,
+                "Couldn't save. Check your connection and try again.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
-    // Refresh the date whenever the app comes back
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10)
+    ) { uris -> if (uris.isNotEmpty()) onPhotosPicked(uris) }
+
+    // Weather needs the approximate location. We ask once, and the app works without it.
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> if (granted) viewModel.refreshWeather() }
+
+    LaunchedEffect(Unit) {
+        if (viewModel.hasLocationPermission()) {
+            viewModel.refreshWeather()
+        } else if (!viewModel.askedForLocation()) {
+            viewModel.markAskedForLocation()
+            locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+    }
+
+    // Refresh the date and weather whenever the app comes back
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.onResume()
+            awaitCancellation()
         }
     }
 
@@ -100,240 +129,92 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(AppColors.Background)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp)
     ) {
-        // Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = state.dateLine, color = AppColors.Muted, fontSize = 16.sp)
-                Text(
-                    text = "${state.greeting}, ${state.userName.ifBlank { "there" }}",
-                    color = AppColors.Ink,
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp,
-                    lineHeight = 38.sp
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .padding(start = 12.dp)
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .border(1.5.dp, AppColors.Ink, CircleShape)
-                    .clickable(onClick = onProfileClick),
-                contentAlignment = Alignment.Center
-            ) {
-                if (state.userName.isNotBlank()) {
-                    Text(
-                        text = state.userName.first().uppercase(),
-                        color = AppColors.Ink,
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp
-                    )
-                } else {
-                    Icon(Icons.Outlined.Person, contentDescription = "Profile", tint = AppColors.Ink)
-                }
-            }
-        }
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = state.greeting,
+            fontFamily = AppFonts.Sans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 34.sp,
+            color = AppColors.Ink,
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
+        Text(
+            text = state.dateLine,
+            fontFamily = AppFonts.Sans,
+            fontSize = 18.sp,
+            color = AppColors.Muted,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 
         when {
-            state.isLoading -> Box(
+            state.loadFailed -> Text(
+                text = "Couldn't load your wardrobe right now.",
+                fontFamily = AppFonts.Sans,
+                fontSize = 16.sp,
+                color = AppColors.Muted,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)
+            )
+
+            state.mode == HomeMode.Loading -> Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 80.dp),
                 contentAlignment = Alignment.Center
             ) { CircularProgressIndicator(color = AppColors.Ink) }
 
-            state.loadFailed -> Text(
-                text = "Couldn't load your wardrobe right now.",
-                color = AppColors.Muted,
-                modifier = Modifier.padding(top = 40.dp)
-            )
-
-            state.totalClothes == 0 -> EmptyHome(onAddClothingClick)
-
-            else -> {
-                // Occasion pills
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    state.occasions.forEachIndexed { index, label ->
-                        val selected = index == state.selectedOccasion
-                        val shape = RoundedCornerShape(50)
-                        Text(
-                            text = label,
-                            color = if (selected) Color.White else AppColors.Ink,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .clip(shape)
-                                .background(if (selected) AppColors.Ink else Color.Transparent)
-                                .border(1.dp, if (selected) AppColors.Ink else AppColors.Border, shape)
-                                .clickable {
-                                    if (state.wornToday) {
-                                        toast("Tap Unwear first to choose a different outfit.")
-                                    } else {
-                                        viewModel.selectOccasion(index)
-                                    }
-                                }
-                                .padding(horizontal = 22.dp, vertical = 14.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                OutfitCollage(items = state.outfit, onClick = onClothingClick)
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Text(
-                    text = state.outfitTitle,
-                    color = AppColors.Ink,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                if (state.outfitColors.isNotBlank()) {
-                    Text(text = state.outfitColors, color = AppColors.Muted, fontSize = 17.sp)
-                }
-                state.occasionHint?.let { hint ->
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(text = hint, color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (state.wornToday) {
-                        // The same button turns into Unwear
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(64.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .border(1.5.dp, AppColors.Ink, RoundedCornerShape(22.dp))
-                                .clickable { confirmUnwearKey = todayKey },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "Unwear",
-                                color = AppColors.Ink,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    } else {
-                        Button(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.wearThis(::saveFailed)
-                            },
-                            enabled = state.outfit.isNotEmpty(),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(64.dp),
-                            shape = RoundedCornerShape(22.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AppColors.Ink,
-                                contentColor = Color.White,
-                                disabledContainerColor = AppColors.Border,
-                                disabledContentColor = AppColors.Muted
-                            )
-                        ) {
-                            Text("Wear this", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    val canShuffle = !state.wornToday && state.outfit.isNotEmpty()
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .border(1.dp, AppColors.Border, RoundedCornerShape(22.dp))
-                            .clickable(enabled = canShuffle) { viewModel.shuffle() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = "Show another outfit",
-                            tint = if (canShuffle) AppColors.Ink else AppColors.Border
-                        )
-                    }
-                }
-
-                if (state.wornToday) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Check,
-                            contentDescription = null,
-                            tint = AppColors.Ink,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Worn today. Tap Unwear to choose a different outfit.",
-                            color = AppColors.Muted,
-                            fontSize = 14.sp
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(28.dp))
-
-                CalendarSection(
-                    days = state.days,
-                    todayIndex = state.todayIndex,
-                    onSelect = viewModel::selectDate
-                )
-
-                state.dayDetail?.let { detail ->
-                    Spacer(modifier = Modifier.height(16.dp))
-                    DayDetailCard(
-                        detail = detail,
-                        onItemClick = onClothingClick,
-                        onRemove = { confirmUnwearKey = detail.dateKey },
-                        onLog = { viewModel.logOutfit(detail.dateKey, ::saveFailed) }
+            state.mode == HomeMode.Empty -> EmptyContent(
+                onTakePhoto = onTakePhoto,
+                onChooseGallery = {
+                    galleryLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
                 }
+            )
 
-                state.reminder?.let { reminder ->
-                    Spacer(modifier = Modifier.height(28.dp))
-                    ReminderCard(reminder = reminder, onClick = { onClothingClick(reminder.item.id) })
-                }
-            }
+            state.mode == HomeMode.Building -> BuildingContent(
+                state = state,
+                onAddItem = onAddClothingClick,
+                onWardrobeClick = onWardrobeClick,
+                onClothingClick = onClothingClick
+            )
+
+            else -> ReadyContent(
+                state = state,
+                onMarkWorn = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.wearThis(::saveResult)
+                },
+                onUnmarkWorn = { confirmUnmark = true },
+                onAnother = viewModel::shuffle,
+                onWardrobeClick = onWardrobeClick,
+                onClothingClick = onClothingClick
+            )
         }
+
+        Spacer(modifier = Modifier.height(32.dp))
     }
 
-    confirmUnwearKey?.let { key ->
-        val isToday = key == todayKey
+    if (confirmUnmark) {
         AlertDialog(
-            onDismissRequest = { confirmUnwearKey = null },
-            title = { Text(if (isToday) "Unwear today's outfit?" else "Remove this day?") },
-            text = {
-                Text(
-                    "This removes the log for ${if (isToday) "today" else "that day"} and " +
-                            "takes one off the wear count of each piece."
-                )
-            },
+            onDismissRequest = { confirmUnmark = false },
+            containerColor = AppColors.Background,
+            title = { Text("Unmark as worn today?") },
+            text = { Text("This removes today's outfit and counts one fewer wear for each piece.") },
             confirmButton = {
                 TextButton(onClick = {
+                    confirmUnmark = false
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.removeWear(key, ::saveFailed)
-                    confirmUnwearKey = null
-                }) { Text("Yes, unwear", color = AppColors.Danger, fontWeight = FontWeight.Bold) }
+                    viewModel.unwearToday(::saveResult)
+                }) { Text("Yes, unmark", color = AppColors.Danger, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmUnwearKey = null }) {
+                TextButton(onClick = { confirmUnmark = false }) {
                     Text("Cancel", color = AppColors.Ink)
                 }
             }
@@ -341,70 +222,167 @@ fun HomeScreen(
     }
 }
 
-@Composable
-private fun EmptyHome(onAddClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 24.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(AppColors.Surface)
-            .padding(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Your closet is empty",
-            color = AppColors.Ink,
-            fontFamily = FontFamily.Serif,
-            fontWeight = FontWeight.Bold,
-            fontSize = 24.sp
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Add a few pieces and we'll style your day.",
-            color = AppColors.Muted,
-            fontSize = 16.sp
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        Button(
-            onClick = onAddClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AppColors.Ink, contentColor = Color.White)
-        ) { Text("Add your first piece", fontWeight = FontWeight.SemiBold) }
-    }
-}
+// ---------- Ready: an outfit for today ----------
 
 @Composable
-private fun OutfitCollage(items: List<ClothingItem>, onClick: (String) -> Unit) {
+private fun ReadyContent(
+    state: HomeUiState,
+    onMarkWorn: () -> Unit,
+    onUnmarkWorn: () -> Unit,
+    onAnother: () -> Unit,
+    onWardrobeClick: () -> Unit,
+    onClothingClick: (String) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(380.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        OutfitTile(items.getOrNull(0), Modifier.weight(1f).fillMaxHeight(), onClick)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutfitTile(items.getOrNull(1), Modifier.weight(1f).fillMaxWidth(), onClick)
-            OutfitTile(items.getOrNull(2), Modifier.weight(1f).fillMaxWidth(), onClick)
+        Text(
+            text = "Today",
+            fontFamily = AppFonts.Sans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp,
+            color = AppColors.Ink
+        )
+        Text(
+            text = if (state.wornToday) "Worn today" else "Suggested",
+            fontFamily = AppFonts.Sans,
+            fontSize = 18.sp,
+            color = AppColors.Muted
+        )
+    }
+
+    OutfitHero(items = state.outfit, onClick = onClothingClick)
+
+    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Spacer(modifier = Modifier.height(18.dp))
+        Text(
+            text = state.outfitTitle,
+            fontFamily = AppFonts.Sans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            color = AppColors.Ink
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = state.outfitReason,
+            fontFamily = AppFonts.Sans,
+            fontSize = 18.sp,
+            lineHeight = 25.sp,
+            color = AppColors.Muted
+        )
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (state.wornToday) {
+                FlatButton(
+                    text = "Unmark as worn",
+                    onClick = onUnmarkWorn,
+                    outlined = true,
+                    modifier = Modifier.weight(2f)
+                )
+            } else {
+                FlatButton(
+                    text = "Mark as worn",
+                    icon = Icons.Outlined.Check,
+                    onClick = onMarkWorn,
+                    modifier = Modifier.weight(2f)
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            FlatButton(
+                text = "Another",
+                onClick = onAnother,
+                outlined = true,
+                enabled = !state.wornToday,
+                modifier = Modifier.weight(1f)
+            )
         }
+
+        Spacer(modifier = Modifier.height(22.dp))
+        HorizontalDivider(color = AppColors.Divider)
+        Text(
+            text = state.statsLine,
+            fontFamily = AppFonts.Sans,
+            fontSize = 17.sp,
+            color = AppColors.Muted,
+            modifier = Modifier.padding(vertical = 16.dp)
+        )
+        HorizontalDivider(color = AppColors.Divider)
+    }
+
+    if (state.notWorn.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(24.dp))
+        ItemRow(
+            title = "Not worn in 30 days",
+            items = state.notWorn,
+            onHeaderClick = onWardrobeClick,
+            onItemClick = onClothingClick
+        )
+    }
+
+    if (state.recent.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(24.dp))
+        ItemRow(
+            title = "Recently added",
+            items = state.recent,
+            onHeaderClick = onWardrobeClick,
+            onItemClick = onClothingClick
+        )
     }
 }
 
+// The outfit laid out loosely on one panel: the top, the bottom and the shoes
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-private fun OutfitTile(item: ClothingItem?, modifier: Modifier, onClick: (String) -> Unit) {
+private fun OutfitHero(items: List<ClothingItem>, onClick: (String) -> Unit) {
+    val (top, bottom, shoes) = heroSlots(items)
+    // Older photos carry their own beige box, so the panel matches it. New cutouts sit on cream.
+    val allTransparent = items.all { it.imageUri?.startsWith("data:image/webp") == true }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(270.dp)
+            .background(if (allTransparent) AppColors.HeroPanel else Color(0xFFF2EBE4))
+    ) {
+        val w = maxWidth
+        val h = maxHeight
+        HeroSlot(top, Modifier.offset(w * 0.04f, h * 0.04f).size(w * 0.38f, h * 0.54f), onClick)
+        HeroSlot(bottom, Modifier.offset(w * 0.568f, h * 0.04f).size(w * 0.25f, h * 0.42f), onClick)
+        HeroSlot(shoes, Modifier.offset(w * 0.40f, h * 0.76f).size(w * 0.40f, h * 0.22f), onClick)
+    }
+}
+
+private fun heroSlots(items: List<ClothingItem>): Triple<ClothingItem?, ClothingItem?, ClothingItem?> {
+    val used = mutableSetOf<String>()
+    fun take(match: (ClothingItem) -> Boolean): ClothingItem? =
+        items.firstOrNull { it.id !in used && match(it) }?.also { used.add(it.id) }
+
+    var top = take {
+        it.category.equals("Tops", true) || it.category.equals("Dresses", true) ||
+                it.category.equals("Outerwear", true)
+    }
+    var bottom = take { it.category.equals("Bottoms", true) }
+    var shoes = take { it.category.equals("Shoes", true) }
+
+    // Anything left (an accessory, for example) fills an empty spot
+    val rest = items.filter { it.id !in used }.toMutableList()
+    if (bottom == null) bottom = rest.removeFirstOrNull()
+    if (shoes == null) shoes = rest.removeFirstOrNull()
+    if (top == null) top = rest.removeFirstOrNull()
+    return Triple(top, bottom, shoes)
+}
+
+@Composable
+private fun HeroSlot(item: ClothingItem?, modifier: Modifier, onClick: (String) -> Unit) {
     Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(28.dp))
-            .background(AppColors.Surface)
-            .then(if (item != null) Modifier.clickable { onClick(item.id) } else Modifier),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         if (item != null) {
@@ -414,246 +392,269 @@ private fun OutfitTile(item: ClothingItem?, modifier: Modifier, onClick: (String
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(14.dp)
+                    .clickable { onClick(item.id) }
             )
         }
     }
 }
 
-// Month heading, a "Today" chip, and a day strip that scrolls through the last 12 weeks
+// A title with an arrow, and a row of tiles that scrolls sideways
 @Composable
-private fun CalendarSection(
-    days: List<DayCell>,
-    todayIndex: Int,
-    onSelect: (String) -> Unit
+private fun ItemRow(
+    title: String,
+    items: List<ClothingItem>,
+    onHeaderClick: () -> Unit,
+    onItemClick: (String) -> Unit
 ) {
-    val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = (todayIndex - 3).coerceAtLeast(0)
-    )
-    val scope = rememberCoroutineScope()
-    val firstVisible by remember { derivedStateOf { listState.firstVisibleItemIndex } }
-    val monthLabel = days.getOrNull(firstVisible + 3)?.monthLabel
-        ?: days.getOrNull(todayIndex)?.monthLabel.orEmpty()
-
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onHeaderClick)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = monthLabel,
-            color = AppColors.Ink,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
+            text = title,
+            fontFamily = AppFonts.Sans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp,
+            color = AppColors.Ink
         )
-        val chipShape = RoundedCornerShape(50)
-        Text(
-            text = "Today",
-            color = AppColors.Ink,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
-                .clip(chipShape)
-                .border(1.dp, AppColors.Border, chipShape)
-                .clickable {
-                    days.getOrNull(todayIndex)?.let { onSelect(it.dateKey) }
-                    scope.launch { listState.animateScrollToItem((todayIndex - 3).coerceAtLeast(0)) }
-                }
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+        Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = AppColors.Ink)
     }
 
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(8.dp))
 
     LazyRow(
-        state = listState,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(days, key = { it.dateKey }) { day ->
-            DayColumn(day = day, onClick = { onSelect(day.dateKey) })
+        items(items, key = { it.id }) { item ->
+            ItemTile(item = item, onClick = { onItemClick(item.id) })
         }
     }
 }
 
 @Composable
-private fun DayColumn(day: DayCell, onClick: () -> Unit) {
+private fun ItemTile(item: ClothingItem, onClick: () -> Unit) {
+    val width: Dp = 132.dp
     Column(
         modifier = Modifier
-            .width(54.dp)
-            .clip(RoundedCornerShape(27.dp))
+            .width(width)
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = day.weekday,
-            color = if (day.isToday) AppColors.Ink else AppColors.Muted,
-            fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-            fontSize = 13.sp
-        )
-        Spacer(modifier = Modifier.height(8.dp))
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .then(
-                    if (day.isSelected) Modifier.border(2.dp, AppColors.Ink, CircleShape)
-                    else Modifier
-                )
-                .padding(4.dp),
+                .width(width)
+                .height(160.dp)
+                .background(item.tileColor()),
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .then(
-                        when {
-                            day.worn -> Modifier.background(AppColors.Ink)
-                            else -> Modifier.border(1.dp, AppColors.Border, CircleShape)
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (day.worn) {
-                    Icon(
-                        Icons.Outlined.Check,
-                        contentDescription = "Worn",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                } else {
-                    Text(
-                        text = "${day.dayNumber}",
-                        color = if (day.isFuture) AppColors.Muted else AppColors.Ink,
-                        fontSize = 15.sp,
-                        fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal
-                    )
-                }
+            if (!item.imageUri.isNullOrBlank()) {
+                AsyncImage(
+                    model = rememberImageModel(item.imageUri),
+                    contentDescription = item.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(14.dp)
+                )
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        // Small dot under today
-        Box(
-            modifier = Modifier
-                .size(5.dp)
-                .clip(CircleShape)
-                .background(if (day.isToday) AppColors.Ink else Color.Transparent)
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = item.name,
+            fontFamily = AppFonts.Sans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            color = AppColors.Ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = item.typeAndColor(),
+            fontFamily = AppFonts.Sans,
+            fontSize = 16.sp,
+            color = AppColors.Muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
+// ---------- Building: not enough pieces yet ----------
+
 @Composable
-private fun DayDetailCard(
-    detail: DayDetail,
-    onItemClick: (String) -> Unit,
-    onRemove: () -> Unit,
-    onLog: () -> Unit
+private fun BuildingContent(
+    state: HomeUiState,
+    onAddItem: () -> Unit,
+    onWardrobeClick: () -> Unit,
+    onClothingClick: (String) -> Unit
 ) {
-    val shape = RoundedCornerShape(24.dp)
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, AppColors.Border, shape)
-            .padding(16.dp)
+            .height(150.dp)
+            .background(AppColors.Surface)
     ) {
-        Text(
-            text = detail.title,
-            color = AppColors.Ink,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-
-        if (detail.items.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                detail.items.take(4).forEach { item ->
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
+        ) {
+            Text(
+                text = state.needsMoreTitle,
+                fontFamily = AppFonts.Sans,
+                fontWeight = FontWeight.Bold,
+                fontSize = 21.sp,
+                color = AppColors.Ink
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                repeat(state.progressTotal) { index ->
                     Box(
                         modifier = Modifier
-                            .size(68.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(AppColors.Surface)
-                            .clickable { onItemClick(item.id) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AsyncImage(
-                            model = rememberImageModel(item.imageUri),
-                            contentDescription = item.name,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(6.dp)
-                        )
-                    }
+                            .weight(1f)
+                            .height(3.dp)
+                            .background(
+                                if (index < state.progressFilled) AppColors.Ink else AppColors.Border
+                            )
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "${state.progressFilled} of ${state.progressTotal} items added",
+                fontFamily = AppFonts.Sans,
+                fontSize = 17.sp,
+                color = AppColors.Muted
+            )
         }
+    }
 
-        Text(text = detail.message, color = AppColors.Muted, fontSize = 15.sp)
+    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+        FlatButton(
+            text = "Add item",
+            icon = Icons.Outlined.PhotoCamera,
+            onClick = onAddItem
+        )
+    }
 
-        if (detail.canRemove) {
-            TextButton(onClick = onRemove) {
-                Text("Unwear this day", color = AppColors.Danger, fontWeight = FontWeight.SemiBold)
-            }
+    Spacer(modifier = Modifier.height(8.dp))
+
+    ItemRow(
+        title = "Your items",
+        items = state.allItems,
+        onHeaderClick = onWardrobeClick,
+        onItemClick = onClothingClick
+    )
+}
+
+
+@Composable
+private fun EmptyContent(
+    onTakePhoto: () -> Unit,
+    onChooseGallery: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(210.dp)
+            .background(AppColors.Surface),
+        contentAlignment = Alignment.Center
+    ) {
+        // The four corners of a camera frame
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(26.dp)
+        ) {
+            val length = 26.dp.toPx()
+            val stroke = 2.5.dp.toPx()
+            val ink = AppColors.Ink
+            val right = size.width
+            val bottom = size.height
+
+            drawLine(ink, Offset(0f, 0f), Offset(length, 0f), stroke)
+            drawLine(ink, Offset(0f, 0f), Offset(0f, length), stroke)
+            drawLine(ink, Offset(right, 0f), Offset(right - length, 0f), stroke)
+            drawLine(ink, Offset(right, 0f), Offset(right, length), stroke)
+            drawLine(ink, Offset(0f, bottom), Offset(length, bottom), stroke)
+            drawLine(ink, Offset(0f, bottom), Offset(0f, bottom - length), stroke)
+            drawLine(ink, Offset(right, bottom), Offset(right - length, bottom), stroke)
+            drawLine(ink, Offset(right, bottom), Offset(right, bottom - length), stroke)
         }
-        if (detail.canLog) {
-            TextButton(onClick = onLog) {
+        Icon(
+            imageVector = Icons.Outlined.PhotoCamera,
+            contentDescription = null,
+            tint = AppColors.Muted,
+            modifier = Modifier.size(30.dp)
+        )
+    }
+
+    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Spacer(modifier = Modifier.height(28.dp))
+        Text(
+            text = "Add your first item",
+            fontFamily = AppFonts.Sans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 26.sp,
+            color = AppColors.Ink
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Take a photo of a piece of clothing. We fill in the details.",
+            fontFamily = AppFonts.Sans,
+            fontSize = 17.sp,
+            lineHeight = 24.sp,
+            color = AppColors.Muted
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+        FlatButton(
+            text = "Take a photo",
+            icon = Icons.Outlined.PhotoCamera,
+            onClick = onTakePhoto
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        FlatButton(
+            text = "Choose from gallery",
+            outlined = true,
+            onClick = onChooseGallery
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+        listOf(
+            "Take a photo of a piece",
+            "Check the details we fill in",
+            "Get an outfit idea each day"
+        ).forEachIndexed { index, step ->
+            HorizontalDivider(color = AppColors.Divider)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    "Log the outfit above for this day",
-                    color = AppColors.Ink,
-                    fontWeight = FontWeight.SemiBold
+                    text = "${index + 1}",
+                    fontFamily = AppFonts.Sans,
+                    fontSize = 16.sp,
+                    color = AppColors.Muted,
+                    modifier = Modifier.width(36.dp)
+                )
+                Text(
+                    text = step,
+                    fontFamily = AppFonts.Sans,
+                    fontSize = 18.sp,
+                    color = AppColors.Ink
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ReminderCard(reminder: Reminder, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, AppColors.Border, shape)
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(76.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(AppColors.Surface),
-            contentAlignment = Alignment.Center
-        ) {
-            AsyncImage(
-                model = rememberImageModel(reminder.item.imageUri),
-                contentDescription = reminder.item.name,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(8.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = reminder.item.name,
-                color = AppColors.Ink,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1
-            )
-            Text(text = reminder.message, color = AppColors.Muted, fontSize = 15.sp)
-        }
-        Text(
-            text = "View",
-            color = AppColors.Ink,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold
-        )
+        HorizontalDivider(color = AppColors.Divider)
     }
 }

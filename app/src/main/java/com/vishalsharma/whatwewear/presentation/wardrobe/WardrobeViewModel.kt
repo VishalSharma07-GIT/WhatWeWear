@@ -7,11 +7,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vishalsharma.whatwewear.data.mapper.toDomain
 import com.vishalsharma.whatwewear.data.mapper.toDto
+import com.vishalsharma.whatwewear.data.remote.model.WearLogDto
 import com.vishalsharma.whatwewear.data.repository.WardrobeRepository
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.utils.ImageCompressor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,9 +24,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val SAVE_WAIT_MS = 5000L
+private const val MAX_PIECES_PER_DAY = 12
 
 @HiltViewModel
 class WardrobeViewModel @Inject constructor(
@@ -34,6 +36,9 @@ class WardrobeViewModel @Inject constructor(
 
     private val _clothingItems = MutableStateFlow<List<ClothingItem>>(emptyList())
     val clothingItems: StateFlow<List<ClothingItem>> = _clothingItems.asStateFlow()
+
+    private val _wearLogs = MutableStateFlow<List<WearLogDto>>(emptyList())
+    val wearLogs: StateFlow<List<WearLogDto>> = _wearLogs.asStateFlow()
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -45,6 +50,7 @@ class WardrobeViewModel @Inject constructor(
 
     init {
         observeClothing()
+        observeWearLog()
     }
 
     // Live updates: add, edit and delete refresh the list automatically
@@ -65,13 +71,21 @@ class WardrobeViewModel @Inject constructor(
         }
     }
 
+    private fun observeWearLog() {
+        viewModelScope.launch {
+            wardrobeRepository.observeWearLog()
+                .catch { Log.e("WardrobeFirebase", "Failed to load wear log", it) }
+                .collect { _wearLogs.value = it }
+        }
+    }
+
     fun retry() {
         _isLoading.value = true
         _loadError.value = false
         observeClothing()
     }
 
-    // Uploads nothing: a local phone photo is shrunk and stored as text inside the item
+    // A local phone photo is shrunk and stored as text inside the item
     private suspend fun resolveImageUrl(item: ClothingItem): String {
         val uri = item.imageUri.orEmpty()
         return if (uri.startsWith("content://") || uri.startsWith("file://")) {
@@ -85,7 +99,7 @@ class WardrobeViewModel @Inject constructor(
                 val imageUrl = resolveImageUrl(item)
                 // Offline, Firestore only answers once the server is reachable.
                 // After a few seconds we treat the save as done: it is stored on the phone and syncs later.
-                val answered = withTimeoutOrNull(SAVE_WAIT_MS.milliseconds) {
+                val answered = withTimeoutOrNull(SAVE_WAIT_MS) {
                     wardrobeRepository.saveClothing(item.toDto().copy(imageUrl = imageUrl))
                     true
                 }
@@ -129,12 +143,71 @@ class WardrobeViewModel @Inject constructor(
             }
         }
     }
+
     fun setFavorite(id: String, favorite: Boolean) {
         viewModelScope.launch {
             try {
                 wardrobeRepository.setFavorite(id, favorite)
             } catch (e: Exception) {
                 Log.e("WardrobeFirebase", "Failed to update favourite", e)
+            }
+        }
+    }
+
+    // Adds this piece to today's log and counts one more wear
+    fun markWornToday(item: ClothingItem, onResult: (Boolean) -> Unit) {
+        val todayKey = LocalDate.now().toString()
+        val log = _wearLogs.value.firstOrNull { it.date == todayKey }
+        val ids = (log?.itemIds.orEmpty() + item.id).distinct()
+        if (ids.size > MAX_PIECES_PER_DAY) {
+            onResult(false)
+            return
+        }
+        val now = System.currentTimeMillis()
+        viewModelScope.launch {
+            try {
+                withTimeoutOrNull(SAVE_WAIT_MS) {
+                    wardrobeRepository.addPieceToDay(todayKey, ids, log?.occasion.orEmpty(), now, item.id)
+                    true
+                }
+                onResult(true)
+            } catch (e: Exception) {
+                Log.e("WardrobeFirebase", "Failed to mark as worn", e)
+                onResult(false)
+            }
+        }
+    }
+
+    // Takes this piece out of today's log and counts one fewer wear
+    fun unmarkWornToday(item: ClothingItem, onResult: (Boolean) -> Unit) {
+        val todayKey = LocalDate.now().toString()
+        val log = _wearLogs.value.firstOrNull { it.date == todayKey }
+        if (log == null || item.id !in log.itemIds) {
+            onResult(true)
+            return
+        }
+        val remaining = log.itemIds.filterNot { it == item.id }
+        val lastWornElsewhere = _wearLogs.value
+            .filter { it.date != todayKey && item.id in it.itemIds }
+            .maxOfOrNull { it.wornAt } ?: 0L
+        viewModelScope.launch {
+            try {
+                withTimeoutOrNull(SAVE_WAIT_MS) {
+                    wardrobeRepository.removePieceFromDay(
+                        dateKey = todayKey,
+                        remainingIds = remaining,
+                        occasion = log.occasion,
+                        wornAt = log.wornAt,
+                        pieceId = item.id,
+                        newWearCount = maxOf(0, item.wearCount - 1),
+                        newLastWornAt = lastWornElsewhere
+                    )
+                    true
+                }
+                onResult(true)
+            } catch (e: Exception) {
+                Log.e("WardrobeFirebase", "Failed to unmark", e)
+                onResult(false)
             }
         }
     }

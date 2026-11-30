@@ -2,48 +2,27 @@ package com.vishalsharma.whatwewear.presentation.home
 
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 
-data class DayCell(
-    val dateKey: String,
-    val weekday: String,
-    val dayNumber: Int,
-    val monthLabel: String,
-    val worn: Boolean,
-    val isToday: Boolean,
-    val isSelected: Boolean,
-    val isFuture: Boolean
-)
-
-// What shows under the calendar when a day other than today is selected
-data class DayDetail(
-    val dateKey: String,
-    val title: String,
-    val items: List<ClothingItem>,
-    val message: String,
-    val canRemove: Boolean,
-    val canLog: Boolean
-)
-
-data class Reminder(
-    val item: ClothingItem,
-    val message: String
-)
+enum class HomeMode { Loading, Empty, Building, Ready }
 
 data class HomeUiState(
-    val isLoading: Boolean = true,
+    val mode: HomeMode = HomeMode.Loading,
     val loadFailed: Boolean = false,
-    val userName: String = "",
     val greeting: String = "",
     val dateLine: String = "",
-    val occasions: List<String> = listOf("Casual", "Work", "Going out"),
-    val selectedOccasion: Int = 0,
-    val occasionHint: String? = null,
+    val itemCount: Int = 0,
+
+    // Building (fewer than 6 items, or no top and bottom yet)
+    val needsMoreTitle: String = "",
+    val progressFilled: Int = 0,
+    val progressTotal: Int = 6,
+
+    // Ready
     val outfit: List<ClothingItem> = emptyList(),
     val outfitTitle: String = "",
-    val outfitColors: String = "",
+    val outfitReason: String = "",
     val wornToday: Boolean = false,
-    val totalClothes: Int = 0,
-    val days: List<DayCell> = emptyList(),
-    val todayIndex: Int = 0,
-    val dayDetail: DayDetail? = null,
-    val reminder: Reminder? = null
+    val statsLine: String = "",
+    val notWorn: List<ClothingItem> = emptyList(),
+    val recent: List<ClothingItem> = emptyList(),
+    val allItems: List<ClothingItem> = emptyList()
 )
