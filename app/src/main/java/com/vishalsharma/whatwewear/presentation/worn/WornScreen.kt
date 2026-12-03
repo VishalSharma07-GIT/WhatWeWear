@@ -68,6 +68,7 @@ import com.vishalsharma.whatwewear.presentation.components.AppSheet
 import com.vishalsharma.whatwewear.presentation.components.FlatButton
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.rememberImageModel
 import com.vishalsharma.whatwewear.utils.tileColor
 import com.vishalsharma.whatwewear.utils.wornLabel
@@ -114,21 +115,8 @@ fun WornScreen(
     ) {
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text(
-            text = "Worn",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 34.sp,
-            color = AppColors.Ink,
-            modifier = Modifier.padding(horizontal = 20.dp)
-        )
-        Text(
-            text = state.statsLine.ifBlank { "Mark outfits as worn to see them here." },
-            fontFamily = AppFonts.Sans,
-            fontSize = 18.sp,
-            color = AppColors.Muted,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-        )
+        Text(text = "Worn", style = AppText.Display, color = AppColors.Ink, modifier = Modifier.padding(horizontal = 20.dp))
+        Text(text = state.statsLine.ifBlank { "Mark outfits as worn to see them here." }, style = AppText.Body, color = AppColors.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -166,13 +154,7 @@ fun WornScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Most worn",
-                        fontFamily = AppFonts.Sans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        color = AppColors.Ink
-                    )
+                    Text(text = "Most worn", style = AppText.Section, color = AppColors.Ink)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(
@@ -251,13 +233,7 @@ private fun CalendarStrip(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = monthLabel,
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            color = AppColors.Ink
-        )
+        Text(text = monthLabel, style = AppText.Section, color = AppColors.Ink)
         val shape = RoundedCornerShape(6.dp)
         Text(
             text = "Today",
@@ -299,13 +275,8 @@ private fun DayColumn(day: WornDay, onClick: () -> Unit) {
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = day.weekday,
-            fontFamily = AppFonts.Sans,
-            fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-            fontSize = 13.sp,
-            color = if (day.isToday) AppColors.Ink else AppColors.Muted
-        )
+        Text(text = day.weekday, style = AppText.Caption, fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
+            color = if (day.isToday) AppColors.Ink else AppColors.Muted)
         Spacer(modifier = Modifier.height(8.dp))
         Box(
             modifier = Modifier
@@ -336,13 +307,9 @@ private fun DayColumn(day: WornDay, onClick: () -> Unit) {
                         modifier = Modifier.size(20.dp)
                     )
                 } else {
-                    Text(
-                        text = "${day.dayNumber}",
-                        fontFamily = AppFonts.Sans,
+                    Text(text = "${day.dayNumber}", style = AppText.BodyLarge,
                         fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 15.sp,
-                        color = if (day.isFuture) AppColors.Muted else AppColors.Ink
-                    )
+                        color = if (day.isFuture) AppColors.Muted else AppColors.Ink)
                 }
             }
         }
@@ -369,13 +336,7 @@ private fun DayDetailPanel(
             .background(AppColors.Surface)
             .padding(20.dp)
     ) {
-        Text(
-            text = detail.title,
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            color = AppColors.Ink
-        )
+        Text(text = detail.title, style = AppText.Title, color = AppColors.Ink)
 
         if (detail.items.isNotEmpty()) {
             Spacer(modifier = Modifier.height(14.dp))
@@ -402,38 +363,19 @@ private fun DayDetailPanel(
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = item.name,
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 14.sp,
-                            color = AppColors.Ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Text(text = item.name, style = AppText.Body, color = AppColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = detail.message,
-            fontFamily = AppFonts.Sans,
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
-            color = AppColors.Muted
-        )
+        Text(text = detail.message, style = AppText.Body, color = AppColors.Muted)
 
         if (detail.canRemove) {
             Spacer(modifier = Modifier.height(6.dp))
             TextButton(onClick = onRemove) {
-                Text(
-                    "Unwear this day",
-                    color = AppColors.Danger,
-                    fontFamily = AppFonts.Sans,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp
-                )
+                Text("Unwear this day", style = AppText.Button, color = AppColors.Danger)
             }
         }
         if (detail.canLog) {
@@ -469,22 +411,8 @@ private fun MostWornTile(item: ClothingItem, onClick: () -> Unit) {
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = item.name,
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 17.sp,
-            color = AppColors.Ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = item.wornLabel(),
-            fontFamily = AppFonts.Sans,
-            fontSize = 16.sp,
-            color = AppColors.Muted,
-            maxLines = 1
-        )
+        Text(text = item.name, style = AppText.BodyStrong, color = AppColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text = item.wornLabel(), style = AppText.Caption, color = AppColors.Muted, maxLines = 1)
     }
 }
 
@@ -505,19 +433,8 @@ private fun PickerSheet(
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
         ) {
-            Text(
-                text = "What did you wear?",
-                fontFamily = AppFonts.Sans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                color = AppColors.Ink
-            )
-            Text(
-                text = title,
-                fontFamily = AppFonts.Sans,
-                fontSize = 16.sp,
-                color = AppColors.Muted
-            )
+            Text(text = "What did you wear?", style = AppText.Headline, color = AppColors.Ink)
+            Text(text = title, style = AppText.Body, color = AppColors.Muted)
             Spacer(modifier = Modifier.height(14.dp))
 
             LazyVerticalGrid(
@@ -577,14 +494,7 @@ private fun PickerSheet(
                             }
                         }
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = item.name,
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 13.sp,
-                            color = AppColors.Ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Text(text = item.name, style = AppText.Caption, color = AppColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

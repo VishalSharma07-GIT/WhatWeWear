@@ -2,7 +2,8 @@ package com.vishalsharma.whatwewear.presentation.signup
 
 import android.app.Activity
 import android.widget.Toast
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -31,9 +31,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -44,14 +45,15 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.vishalsharma.whatwewear.R
 import com.vishalsharma.whatwewear.presentation.auth.LoginViewModel
+import com.vishalsharma.whatwewear.presentation.components.Wordmark
 import com.vishalsharma.whatwewear.presentation.components.buttons.OAuthButton
 import com.vishalsharma.whatwewear.presentation.components.buttons.PrimaryButton
 import com.vishalsharma.whatwewear.presentation.components.common.AuthDivider
 import com.vishalsharma.whatwewear.presentation.components.textfields.PasswordTextField
 import com.vishalsharma.whatwewear.presentation.components.textfields.PrimaryTextField
-import com.vishalsharma.whatwewear.ui.theme.Dimens
-import com.vishalsharma.whatwewear.ui.theme.Primary
-import com.vishalsharma.whatwewear.ui.theme.TextSecondary
+import com.vishalsharma.whatwewear.ui.theme.AppColors
+import com.vishalsharma.whatwewear.ui.theme.AppColors.Wordmark
+import com.vishalsharma.whatwewear.ui.theme.AppFonts
 import kotlinx.coroutines.launch
 
 @Composable
@@ -83,7 +85,6 @@ fun SignupScreen(
     LaunchedEffect(uiState.signupSuccess) {
         if (uiState.signupSuccess) onSignupSuccess()
     }
-
     LaunchedEffect(googleState.loginSuccess) {
         if (googleState.loginSuccess) onSignupSuccess()
     }
@@ -91,38 +92,36 @@ fun SignupScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(AppColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(Dimens.PaddingLarge),
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(modifier = Modifier.height(40.dp))
 
-        Image(
-            painter = painterResource(id = R.drawable.applogo3),
-            contentDescription = "App Logo",
-            modifier = Modifier
-                .width(110.dp)
-                .padding(top = 40.dp)
-        )
+        Wordmark()
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         Text(
             text = "Create Account",
-            style = MaterialTheme.typography.headlineMedium
+            fontFamily = AppFonts.Sans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 30.sp,
+            color = AppColors.Ink
         )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "Create your wardrobe account",
-            style = MaterialTheme.typography.bodyLarge,
-            color = TextSecondary
+            fontFamily = AppFonts.Sans,
+            fontSize = 17.sp,
+            color = AppColors.Muted
         )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
         PrimaryTextField(
             value = uiState.fullName,
@@ -132,7 +131,7 @@ fun SignupScreen(
             leadingIcon = Icons.Outlined.Person
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         PrimaryTextField(
             value = uiState.email,
@@ -140,12 +139,10 @@ fun SignupScreen(
             label = "Email",
             placeholder = "Enter your email",
             leadingIcon = Icons.Outlined.Email,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email
-            )
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         PasswordTextField(
             value = uiState.password,
@@ -154,7 +151,7 @@ fun SignupScreen(
             placeholder = "Enter your password"
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         PasswordTextField(
             value = uiState.confirmPassword,
@@ -170,7 +167,8 @@ fun SignupScreen(
                 text = errorMessage,
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
+                fontFamily = AppFonts.Sans,
+                fontSize = 14.sp
             )
         }
 
@@ -178,16 +176,14 @@ fun SignupScreen(
 
         PrimaryButton(
             text = if (uiState.isLoading) "Creating Account..." else "Create Account",
-            onClick = {
-                if (!uiState.isLoading) viewModel.signup()
-            }
+            onClick = { if (!uiState.isLoading) viewModel.signup() }
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         AuthDivider()
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         OAuthButton(
             text = "Continue with Google",
@@ -222,16 +218,23 @@ fun SignupScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
             Text(
                 text = "Already have an account?",
-                color = TextSecondary,
-                style = MaterialTheme.typography.bodyMedium
+                color = AppColors.Muted,
+                fontFamily = AppFonts.Sans,
+                fontSize = 15.sp
             )
             TextButton(onClick = onLoginClick) {
                 Text(
                     text = "Sign In",
-                    color = Primary
+                    color = AppColors.Ink,
+                    fontFamily = AppFonts.Sans,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
                 )
             }
         }

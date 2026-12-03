@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,6 +73,7 @@ import com.vishalsharma.whatwewear.utils.rememberImageModel
 import com.vishalsharma.whatwewear.utils.tileColor
 import com.vishalsharma.whatwewear.utils.typeAndColor
 import kotlinx.coroutines.awaitCancellation
+import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
 fun HomeScreen(
@@ -124,13 +126,17 @@ fun HomeScreen(
             awaitCancellation()
         }
     }
-
+    val scrollState = rememberScrollState()
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(AppColors.Background)
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .then(
+                // The empty screen fits on one page. The others scroll.
+                if (state.mode == HomeMode.Empty) Modifier
+                else Modifier.verticalScroll(scrollState)
+            )
     ) {
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -169,6 +175,7 @@ fun HomeScreen(
             ) { CircularProgressIndicator(color = AppColors.Ink) }
 
             state.mode == HomeMode.Empty -> EmptyContent(
+                modifier = Modifier.weight(1f),
                 onTakePhoto = onTakePhoto,
                 onChooseGallery = {
                     galleryLauncher.launch(
@@ -197,7 +204,9 @@ fun HomeScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        if (state.mode != HomeMode.Empty) {
+            Spacer(modifier = Modifier.height(32.dp))
+        }
     }
 
     if (confirmUnmark) {
@@ -555,106 +564,117 @@ private fun BuildingContent(
 }
 
 
+
 @Composable
 private fun EmptyContent(
+    modifier: Modifier = Modifier,
     onTakePhoto: () -> Unit,
     onChooseGallery: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(210.dp)
-            .background(AppColors.Surface),
-        contentAlignment = Alignment.Center
-    ) {
-        // The four corners of a camera frame
-        Canvas(
+    // On a short phone the numbered steps are left out, so the buttons always stay on screen
+    val showSteps = LocalConfiguration.current.screenHeightDp >= 760
+
+    Column(modifier = modifier.fillMaxWidth()) {
+
+        // The camera frame takes whatever height is left over
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(26.dp)
+                .fillMaxWidth()
+                .weight(1f)
+                .heightIn(min = 72.dp, max = 240.dp)
+                .background(AppColors.Surface),
+            contentAlignment = Alignment.Center
         ) {
-            val length = 26.dp.toPx()
-            val stroke = 2.5.dp.toPx()
-            val ink = AppColors.Ink
-            val right = size.width
-            val bottom = size.height
-
-            drawLine(ink, Offset(0f, 0f), Offset(length, 0f), stroke)
-            drawLine(ink, Offset(0f, 0f), Offset(0f, length), stroke)
-            drawLine(ink, Offset(right, 0f), Offset(right - length, 0f), stroke)
-            drawLine(ink, Offset(right, 0f), Offset(right, length), stroke)
-            drawLine(ink, Offset(0f, bottom), Offset(length, bottom), stroke)
-            drawLine(ink, Offset(0f, bottom), Offset(0f, bottom - length), stroke)
-            drawLine(ink, Offset(right, bottom), Offset(right - length, bottom), stroke)
-            drawLine(ink, Offset(right, bottom), Offset(right, bottom - length), stroke)
-        }
-        Icon(
-            imageVector = Icons.Outlined.PhotoCamera,
-            contentDescription = null,
-            tint = AppColors.Muted,
-            modifier = Modifier.size(30.dp)
-        )
-    }
-
-    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-        Spacer(modifier = Modifier.height(28.dp))
-        Text(
-            text = "Add your first item",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 26.sp,
-            color = AppColors.Ink
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Take a photo of a piece of clothing. We fill in the details.",
-            fontFamily = AppFonts.Sans,
-            fontSize = 17.sp,
-            lineHeight = 24.sp,
-            color = AppColors.Muted
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-        FlatButton(
-            text = "Take a photo",
-            icon = Icons.Outlined.PhotoCamera,
-            onClick = onTakePhoto
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        FlatButton(
-            text = "Choose from gallery",
-            outlined = true,
-            onClick = onChooseGallery
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-        listOf(
-            "Take a photo of a piece",
-            "Check the details we fill in",
-            "Get an outfit idea each day"
-        ).forEachIndexed { index, step ->
-            HorizontalDivider(color = AppColors.Divider)
-            Row(
+            Canvas(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .padding(18.dp)
             ) {
-                Text(
-                    text = "${index + 1}",
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 16.sp,
-                    color = AppColors.Muted,
-                    modifier = Modifier.width(36.dp)
-                )
-                Text(
-                    text = step,
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 18.sp,
-                    color = AppColors.Ink
-                )
+                val length = minOf(26.dp.toPx(), size.height / 3f)
+                val stroke = 2.5.dp.toPx()
+                val ink = AppColors.Ink
+                val right = size.width
+                val bottom = size.height
+
+                drawLine(ink, Offset(0f, 0f), Offset(length, 0f), stroke)
+                drawLine(ink, Offset(0f, 0f), Offset(0f, length), stroke)
+                drawLine(ink, Offset(right, 0f), Offset(right - length, 0f), stroke)
+                drawLine(ink, Offset(right, 0f), Offset(right, length), stroke)
+                drawLine(ink, Offset(0f, bottom), Offset(length, bottom), stroke)
+                drawLine(ink, Offset(0f, bottom), Offset(0f, bottom - length), stroke)
+                drawLine(ink, Offset(right, bottom), Offset(right - length, bottom), stroke)
+                drawLine(ink, Offset(right, bottom), Offset(right, bottom - length), stroke)
+            }
+            Icon(
+                imageVector = Icons.Outlined.PhotoCamera,
+                contentDescription = null,
+                tint = AppColors.Muted,
+                modifier = Modifier.size(30.dp)
+            )
+        }
+
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Spacer(modifier = Modifier.height(20.dp))
+            Text(
+                text = "Add your first item",
+                fontFamily = AppFonts.Sans,
+                fontWeight = FontWeight.Bold,
+                fontSize = 26.sp,
+                color = AppColors.Ink
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Take a photo of a piece of clothing. We fill in the details.",
+                fontFamily = AppFonts.Sans,
+                fontSize = 17.sp,
+                lineHeight = 24.sp,
+                color = AppColors.Muted
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+            FlatButton(
+                text = "Take a photo",
+                icon = Icons.Outlined.PhotoCamera,
+                onClick = onTakePhoto
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            FlatButton(
+                text = "Choose from gallery",
+                outlined = true,
+                onClick = onChooseGallery
+            )
+
+            if (showSteps) {
+                Spacer(modifier = Modifier.height(18.dp))
+                listOf(
+                    "Take a photo of a piece",
+                    "Check the details we fill in",
+                    "Get an outfit idea each day"
+                ).forEachIndexed { index, step ->
+                    HorizontalDivider(color = AppColors.Divider)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${index + 1}",
+                            fontFamily = AppFonts.Sans,
+                            fontSize = 16.sp,
+                            color = AppColors.Muted,
+                            modifier = Modifier.width(36.dp)
+                        )
+                        Text(
+                            text = step,
+                            fontFamily = AppFonts.Sans,
+                            fontSize = 18.sp,
+                            color = AppColors.Ink
+                        )
+                    }
+                }
+                HorizontalDivider(color = AppColors.Divider)
             }
         }
-        HorizontalDivider(color = AppColors.Divider)
     }
 }

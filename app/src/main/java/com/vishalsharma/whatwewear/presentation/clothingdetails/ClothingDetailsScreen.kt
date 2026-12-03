@@ -55,6 +55,7 @@ import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.presentation.components.FlatButton
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.Seasons
 import com.vishalsharma.whatwewear.utils.rememberImageModel
 import com.vishalsharma.whatwewear.utils.tileColor
@@ -183,10 +184,7 @@ fun ClothingDetailsScreen(
             Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp)) {
                 Text(
                     text = clothingItem.name,
-                    fontFamily = AppFonts.Sans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 34.sp,
-                    lineHeight = 40.sp,
+                    style = AppText.Display.copy(lineHeight = 34.sp),
                     color = AppColors.Ink
                 )
                 val subline = listOf(
@@ -196,8 +194,7 @@ fun ClothingDetailsScreen(
                 if (subline.isNotBlank()) {
                     Text(
                         text = subline,
-                        fontFamily = AppFonts.Sans,
-                        fontSize = 18.sp,
+                        style = AppText.BodyLarge,
                         color = AppColors.Muted,
                         modifier = Modifier.padding(top = 4.dp)
                     )
@@ -244,12 +241,11 @@ fun ClothingDetailsScreen(
                         .padding(horizontal = 20.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = label, fontFamily = AppFonts.Sans, fontSize = 18.sp, color = AppColors.Muted)
+                    Text(text = label, style = AppText.BodyLarge, color = AppColors.Muted)
                     Text(
                         text = value,
-                        fontFamily = AppFonts.Sans,
+                        style = AppText.BodyLarge,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 18.sp,
                         color = AppColors.Ink
                     )
                 }
@@ -366,20 +362,9 @@ private fun StatCell(
     startPadding: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     Column(modifier = modifier.padding(start = startPadding)) {
-        Text(
-            text = value,
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 34.sp,
-            color = AppColors.Ink,
-            maxLines = 1
-        )
-        Text(
-            text = label,
-            fontFamily = AppFonts.Sans,
-            fontSize = 18.sp,
-            color = AppColors.Muted
-        )
+        Text(text = value, style = AppText.Stat, color = AppColors.Ink, maxLines = 1)
+
+        Text(text = label, style = AppText.Body, color = AppColors.Muted)
     }
 }
 

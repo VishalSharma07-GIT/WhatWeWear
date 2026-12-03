@@ -53,6 +53,7 @@ import com.vishalsharma.whatwewear.presentation.wardrobe.components.WardrobeFilt
 import com.vishalsharma.whatwewear.presentation.wardrobe.components.WardrobeSearchDialog
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.hasSeason
 import com.vishalsharma.whatwewear.utils.isNotWornLately
 import com.vishalsharma.whatwewear.utils.rememberImageModel
@@ -103,16 +104,13 @@ fun WardrobeScreen(
 
         Text(
             text = "Wardrobe",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 34.sp,
+            style = AppText.Display,
             color = AppColors.Ink,
             modifier = Modifier.padding(horizontal = 20.dp)
         )
         Text(
             text = if (clothingItems.size == 1) "1 item" else "${clothingItems.size} items",
-            fontFamily = AppFonts.Sans,
-            fontSize = 18.sp,
+            style = AppText.Body,
             color = AppColors.Muted,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
         )
@@ -138,12 +136,7 @@ fun WardrobeScreen(
             ) {
                 Icon(Icons.Outlined.Search, contentDescription = null, tint = AppColors.Ink)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "Search your wardrobe",
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 18.sp,
-                    color = AppColors.Muted
-                )
+                Text(text = "Search your wardrobe", style = AppText.BodyLarge, color = AppColors.Muted)
             }
             Spacer(modifier = Modifier.width(12.dp))
             Box(
@@ -209,12 +202,8 @@ fun WardrobeScreen(
                     .padding(top = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "Couldn't load your wardrobe.",
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 16.sp,
-                    color = AppColors.Muted
-                )
+                Text(text = "Couldn't load your wardrobe.", style = AppText.Body, color = AppColors.Muted)
+
                 TextButton(onClick = onRetry) { Text("Try again", color = AppColors.Ink) }
             }
 
@@ -226,12 +215,8 @@ fun WardrobeScreen(
                     .padding(top = 40.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "No items match these filters.",
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 16.sp,
-                    color = AppColors.Muted
-                )
+                Text(text = "No items match these filters.", style = AppText.Body, color = AppColors.Muted)
+
                 TextButton(onClick = {
                     category = "All"; color = ""; season = ""; notWorn = false; favouritesOnly = false
                 }) { Text("Reset filters", color = AppColors.Ink) }
@@ -323,9 +308,8 @@ private fun CategoryTab(
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = label,
-            fontFamily = AppFonts.Sans,
+            style = AppText.Body,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            fontSize = 15.sp,
             color = if (selected) AppColors.Ink else AppColors.Muted,
             maxLines = 1
         )

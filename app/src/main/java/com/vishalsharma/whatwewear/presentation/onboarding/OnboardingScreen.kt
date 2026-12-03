@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,14 +60,17 @@ fun OnboardingScreen(
         }
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(AppColors.Paper)
     ) {
+        // Picture and text, swiped together
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
         ) { page ->
             OnboardingPageContent(
                 page = onboardingPages[page],
@@ -74,13 +78,13 @@ fun OnboardingScreen(
             )
         }
 
-        // The dots, on the left. Skip or Get started, on the right.
+        // The dots on the left, Skip or Get started on the right. A row of its own, so nothing overlaps.
         Row(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .background(AppColors.Paper)
                 .navigationBarsPadding()
-                .padding(start = 32.dp, end = 24.dp, bottom = 40.dp),
+                .padding(start = 32.dp, end = 24.dp, top = 4.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -1,13 +1,33 @@
 package com.vishalsharma.whatwewear.presentation.profile
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.AuthCredential
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.GoogleAuthProvider
+import com.vishalsharma.whatwewear.data.repository.WardrobeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+
+data class DeleteState(
+    val isWorking: Boolean = false,
+    val error: String? = null,
+    val done: Boolean = false
+)
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val auth: FirebaseAuth
+    private val auth: FirebaseAuth,
+    private val wardrobeRepository: WardrobeRepository
 ) : ViewModel() {
 
     val email: String get() = auth.currentUser?.email.orEmpty()
@@ -21,5 +41,53 @@ class ProfileViewModel @Inject constructor(
             return fromName.ifBlank { fromEmail }.ifBlank { "Your profile" }
         }
 
+    // Password users confirm with their password, Google users with Google
+    val usesPassword: Boolean
+        get() = auth.currentUser?.providerData
+            ?.any { it.providerId == EmailAuthProvider.PROVIDER_ID } == true
+
+    private val _deleteState = MutableStateFlow(DeleteState())
+    val deleteState: StateFlow<DeleteState> = _deleteState.asStateFlow()
+
     fun signOut() = auth.signOut()
+
+    fun clearDeleteError() {
+        _deleteState.value = DeleteState()
+    }
+
+    fun deleteWithPassword(password: String) {
+        val mail = auth.currentUser?.email
+        if (mail.isNullOrBlank() || password.isBlank()) {
+            _deleteState.value = DeleteState(error = "Enter your password to continue.")
+            return
+        }
+        deleteAccount(EmailAuthProvider.getCredential(mail, password))
+    }
+
+    fun deleteWithGoogle(idToken: String) {
+        deleteAccount(GoogleAuthProvider.getCredential(idToken, null))
+    }
+
+    private fun deleteAccount(credential: AuthCredential) {
+        viewModelScope.launch {
+            _deleteState.value = DeleteState(isWorking = true)
+            try {
+                val user = auth.currentUser ?: throw IllegalStateException("Not signed in")
+                user.reauthenticate(credential).await()
+                wardrobeRepository.deleteAllUserData()
+                user.delete().await()
+                _deleteState.value = DeleteState(done = true)
+            } catch (e: FirebaseAuthInvalidCredentialsException) {
+                _deleteState.value = DeleteState(error = "That password isn't right.")
+            } catch (e: FirebaseAuthInvalidUserException) {
+                _deleteState.value = DeleteState(error = "We couldn't confirm your account.")
+            } catch (e: FirebaseNetworkException) {
+                _deleteState.value = DeleteState(error = "No internet connection. Nothing was deleted.")
+            } catch (e: Exception) {
+                _deleteState.value = DeleteState(
+                    error = "Couldn't delete your account. Check your connection and try again."
+                )
+            }
+        }
+    }
 }

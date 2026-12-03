@@ -7,13 +7,16 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
-import com.vishalsharma.whatwewear.ui.theme.WhatWeWearTheme
+import com.vishalsharma.whatwewear.ui.theme.AppColors
 
 @Composable
 fun PasswordTextField(
@@ -23,10 +26,7 @@ fun PasswordTextField(
     label: String = "Password",
     placeholder: String = "Enter your password"
 ) {
-
-    var passwordVisible by remember {
-        mutableStateOf(false)
-    }
+    var passwordVisible by remember { mutableStateOf(false) }
 
     PrimaryTextField(
         value = value,
@@ -35,48 +35,18 @@ fun PasswordTextField(
         label = label,
         placeholder = placeholder,
         leadingIcon = Icons.Outlined.Lock,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password
-        ),
-        visualTransformation =
-            if (passwordVisible)
-                VisualTransformation.None
-            else
-                PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        visualTransformation = if (passwordVisible) VisualTransformation.None
+        else PasswordVisualTransformation(),
         trailingIcon = {
-
-            IconButton(
-                onClick = {
-                    passwordVisible = !passwordVisible
-                }
-            ) {
-
+            IconButton(onClick = { passwordVisible = !passwordVisible }) {
                 Icon(
-                    imageVector =
-                        if (passwordVisible)
-                            Icons.Outlined.VisibilityOff
-                        else
-                            Icons.Outlined.Visibility,
-                    contentDescription = "Toggle Password Visibility"
+                    imageVector = if (passwordVisible) Icons.Outlined.VisibilityOff
+                    else Icons.Outlined.Visibility,
+                    contentDescription = "Toggle Password Visibility",
+                    tint = AppColors.Muted
                 )
-
             }
-
         }
     )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PasswordTextFieldPreview() {
-
-    WhatWeWearTheme {
-
-        PasswordTextField(
-            value = "",
-            onValueChange = {}
-        )
-
-    }
-
 }

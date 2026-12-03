@@ -33,7 +33,7 @@ fun WhatWeWearTheme(
 ) {
     MaterialTheme(
         colorScheme = LightColorScheme,
-        typography = Typography,
+        typography = AppTypography,
         content = content
     )
 }

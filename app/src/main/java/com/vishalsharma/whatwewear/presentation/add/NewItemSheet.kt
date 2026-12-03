@@ -327,7 +327,7 @@ fun NewItemSheet(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TypePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+ fun TypePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     AppSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier

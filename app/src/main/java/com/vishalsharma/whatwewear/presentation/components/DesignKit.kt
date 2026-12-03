@@ -41,17 +41,13 @@ import androidx.compose.ui.unit.sp
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
 import com.vishalsharma.whatwewear.utils.Seasons
+import com.vishalsharma.whatwewear.ui.theme.AppText
 
 private val ControlShape = RoundedCornerShape(6.dp)
 
 @Composable
 fun DesignLabel(text: String) {
-    Text(
-        text = text,
-        fontFamily = AppFonts.Sans,
-        fontSize = 14.sp,
-        color = AppColors.Muted
-    )
+    Text(text = text, style = AppText.Body, color = AppColors.Muted)
 }
 
 // Flat button: filled dark, or outlined
@@ -103,13 +99,7 @@ fun FlatButton(
                 Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(10.dp))
             }
-            Text(
-                text = text,
-                color = content,
-                fontFamily = AppFonts.Sans,
-                fontWeight = FontWeight.Medium,
-                fontSize = 17.sp
-            )
+            Text(text = text, color = content, style = AppText.Button)
         }
     }
 }
@@ -151,8 +141,7 @@ fun SelectField(
             Text(
                 text = value.ifBlank { placeholder },
                 color = if (value.isBlank()) AppColors.Muted else AppColors.Ink,
-                fontFamily = AppFonts.Sans,
-                fontSize = 16.sp,
+                style = AppText.BodyLarge,
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
@@ -183,12 +172,7 @@ fun LabeledTextField(
             contentAlignment = Alignment.CenterStart
         ) {
             if (value.isEmpty() && placeholder.isNotEmpty()) {
-                Text(
-                    text = placeholder,
-                    color = AppColors.Muted,
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 16.sp
-                )
+                Text(text = placeholder, color = AppColors.Muted, style = AppText.BodyLarge)
             }
             BasicTextField(
                 value = value,
@@ -222,8 +206,7 @@ fun SelectableChip(text: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             text = text,
             color = if (selected) Color.White else AppColors.Ink,
-            fontFamily = AppFonts.Sans,
-            fontSize = 15.sp
+            style = AppText.BodyLarge
         )
     }
 }

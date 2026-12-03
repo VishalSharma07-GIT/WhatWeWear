@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.vishalsharma.whatwewear.presentation.navigation.NavRoutes
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 
 @Composable
 fun BottomNavigationBar(
@@ -161,8 +162,7 @@ private fun NavItem(
             )
             Text(
                 text = label,
-                fontFamily = AppFonts.Sans,
-                fontSize = 12.sp,
+                style = AppText.Label,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 color = color,
                 maxLines = 1

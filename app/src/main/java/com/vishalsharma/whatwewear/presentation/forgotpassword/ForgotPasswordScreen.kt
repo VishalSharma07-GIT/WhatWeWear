@@ -1,6 +1,7 @@
 package com.vishalsharma.whatwewear.presentation.forgotpassword
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,13 +31,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vishalsharma.whatwewear.presentation.components.buttons.PrimaryButton
 import com.vishalsharma.whatwewear.presentation.components.textfields.PrimaryTextField
 import com.vishalsharma.whatwewear.ui.theme.AppColors
-import com.vishalsharma.whatwewear.ui.theme.Dimens
-import com.vishalsharma.whatwewear.ui.theme.TextSecondary
+import com.vishalsharma.whatwewear.ui.theme.AppFonts
 
 @Composable
 fun ForgotPasswordScreen(
@@ -57,11 +58,12 @@ fun ForgotPasswordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(AppColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Dimens.PaddingLarge),
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         IconButton(
@@ -71,27 +73,28 @@ fun ForgotPasswordScreen(
                 .padding(top = 8.dp)
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                imageVector = Icons.Outlined.ChevronLeft,
                 contentDescription = "Back",
                 tint = AppColors.Ink
             )
         }
 
-        Spacer(modifier = Modifier.height(96.dp))
+        Spacer(modifier = Modifier.height(80.dp))
 
         Text(
             text = "Forgot Password",
-            style = MaterialTheme.typography.headlineMedium,
+            fontFamily = AppFonts.Sans,
             fontWeight = FontWeight.Bold,
+            fontSize = 30.sp,
+            color = AppColors.Ink,
             textAlign = TextAlign.Center
         )
-
         Spacer(modifier = Modifier.height(8.dp))
-
         Text(
             text = "Enter your email and we'll send you a password reset link.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
+            fontFamily = AppFonts.Sans,
+            fontSize = 16.sp,
+            color = AppColors.Muted,
             textAlign = TextAlign.Center
         )
 
@@ -112,7 +115,8 @@ fun ForgotPasswordScreen(
             Text(
                 text = it,
                 color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
+                fontFamily = AppFonts.Sans,
+                fontSize = 14.sp,
                 modifier = Modifier.fillMaxWidth()
             )
         }

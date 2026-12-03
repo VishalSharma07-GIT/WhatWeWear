@@ -1,14 +1,13 @@
 package com.vishalsharma.whatwewear.presentation.editclothing
 
 import android.graphics.Bitmap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,15 +16,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,31 +32,39 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.navigation.NavBackStackEntry
 import coil.compose.AsyncImage
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
-import com.vishalsharma.whatwewear.presentation.components.AppTextField
-import com.vishalsharma.whatwewear.presentation.components.ChipGroup
+import com.vishalsharma.whatwewear.presentation.add.TypePickerSheet
+import com.vishalsharma.whatwewear.presentation.components.AppSheet
 import com.vishalsharma.whatwewear.presentation.components.ClothingOptions
 import com.vishalsharma.whatwewear.presentation.components.ColorSwatchPicker
 import com.vishalsharma.whatwewear.presentation.components.EditPhotoButton
+import com.vishalsharma.whatwewear.presentation.components.FlatButton
 import com.vishalsharma.whatwewear.presentation.components.ImageEditorDialog
-import com.vishalsharma.whatwewear.presentation.components.PinnedActionBar
-import com.vishalsharma.whatwewear.presentation.components.PrimaryActionButton
+import com.vishalsharma.whatwewear.presentation.components.LabeledTextField
+import com.vishalsharma.whatwewear.presentation.components.SeasonSelector
+import com.vishalsharma.whatwewear.presentation.components.SelectField
+import com.vishalsharma.whatwewear.presentation.components.swatchColor
+import com.vishalsharma.whatwewear.ui.theme.AppColors
+import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
+import com.vishalsharma.whatwewear.utils.ClothingTypes
 import com.vishalsharma.whatwewear.utils.ImageCompressor
 import com.vishalsharma.whatwewear.utils.rememberImageModel
+import com.vishalsharma.whatwewear.utils.tileTint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private val Ivory = Color(0xFFF4F0EB)
-private val Ink = Color(0xFF211B18)
 
 @Composable
 fun EditClothingScreen(
@@ -68,28 +73,34 @@ fun EditClothingScreen(
     onBackClick: () -> Unit = {}
 ) {
     var name by rememberSaveable { mutableStateOf(clothingItem.name) }
-    var brand by rememberSaveable { mutableStateOf(clothingItem.brand) }
+    var type by rememberSaveable {
+        mutableStateOf(ClothingTypes.canonical(clothingItem.type) ?: clothingItem.type)
+    }
     var category by rememberSaveable { mutableStateOf(clothingItem.category) }
     var color by rememberSaveable { mutableStateOf(clothingItem.color) }
-    var size by rememberSaveable { mutableStateOf(clothingItem.size) }
     var season by rememberSaveable { mutableStateOf(clothingItem.season) }
-    var occasion by rememberSaveable { mutableStateOf(clothingItem.occasion) }
     // not rememberSaveable: the saved photo can be a large piece of text
     var imageUri by remember { mutableStateOf(clothingItem.imageUri) }
     var isSaving by remember { mutableStateOf(false) }
+    var showTypePicker by remember { mutableStateOf(false) }
+    var showColorPicker by remember { mutableStateOf(false) }
+    var editSource by remember { mutableStateOf<Bitmap?>(null) }
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
-    var editSource by remember { mutableStateOf<Bitmap?>(null) }
 
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> uri?.let { imageUri = it.toString() } }
 
+    // New photos are transparent and sit on a tint. Older photos carry their own beige box.
+    val tile = if (imageUri?.startsWith("data:image/webp") == true) tileTint(color)
+    else Color(0xFFF2EBE4)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Ivory)
+            .background(AppColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
@@ -97,102 +108,148 @@ fun EditClothingScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, top = 4.dp, end = 20.dp),
+                .padding(start = 8.dp, end = 20.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBackClick) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Ink)
+                Icon(
+                    imageVector = Icons.Outlined.ChevronLeft,
+                    contentDescription = "Back",
+                    tint = AppColors.Ink
+                )
             }
-            Text(
-                text = "Edit piece",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Medium
-                ),
-                color = Ink
-            )
+            Text(text = "Edit item", style = AppText.Headline, color = AppColors.Ink)
         }
 
-        Box(modifier = Modifier.weight(1f)) {
-            Column(
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+        ) {
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 130.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp)
+                    .fillMaxWidth()
+                    .height(300.dp)
+                    .background(tile),
+                contentAlignment = Alignment.Center
             ) {
-                Box {
-                    AsyncImage(
-                        model = rememberImageModel(imageUri),
-                        contentDescription = name,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(240.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Color(0xFFF2EBE4))
-                            .padding(12.dp)
-                    )
-                    EditPhotoButton(
-                        onClick = {
-                            imageUri?.let { src ->
-                                scope.launch {
-                                    editSource = withContext(Dispatchers.IO) {
-                                        runCatching { ImageCompressor.toBitmap(context, src) }.getOrNull()
-                                    }
+                AsyncImage(
+                    model = rememberImageModel(imageUri),
+                    contentDescription = name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(28.dp)
+                )
+                EditPhotoButton(
+                    onClick = {
+                        imageUri?.let { src ->
+                            scope.launch {
+                                editSource = withContext(Dispatchers.IO) {
+                                    runCatching { ImageCompressor.toBitmap(context, src) }.getOrNull()
                                 }
                             }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(10.dp)
-                    )
-                }
+                        }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                )
+            }
 
-                TextButton(
-                    onClick = {
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = "Choose a new photo",
+                style = AppText.BodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = AppColors.Ink,
+                modifier = Modifier
+                    .clickable {
                         photoPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
-                    },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) { Text("Choose a new photo") }
+                    }
+                    .padding(vertical = 6.dp)
+            )
 
-                AppTextField(value = name, onValueChange = { name = it }, label = "Name")
-                AppTextField(value = brand, onValueChange = { brand = it }, label = "Brand")
+            Spacer(modifier = Modifier.height(16.dp))
 
-                ChipGroup("Category", ClothingOptions.categories, category) { category = it }
-                ColorSwatchPicker("Color", ClothingOptions.colors, color) { color = it }
-                ChipGroup("Size", ClothingOptions.sizes, size, allowClear = true) { size = it }
-                ChipGroup("Season", ClothingOptions.seasons, season, allowClear = true) { season = it }
-                ChipGroup("Occasion", ClothingOptions.occasions, occasion, allowClear = true) { occasion = it }
+            LabeledTextField(label = "Name", value = name, onValueChange = { name = it })
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SelectField(
+                    label = "Type",
+                    value = type,
+                    onClick = { showTypePicker = true },
+                    modifier = Modifier.weight(1f)
+                )
+                SelectField(
+                    label = "Colour",
+                    value = color,
+                    onClick = { showColorPicker = true },
+                    modifier = Modifier.weight(1f),
+                    dotColor = if (color.isNotBlank()) swatchColor(color) else null
+                )
             }
 
-            PinnedActionBar(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                backgroundColor = Ivory
-            ) {
-                PrimaryActionButton(
-                    label = "Save changes",
-                    enabled = category.isNotBlank(),
-                    loading = isSaving,
-                    disabledLabel = "Choose a category",
-                    onClick = {
-                        isSaving = true
-                        onClothingUpdated(
-                            clothingItem.copy(
-                                name = name.ifBlank { clothingItem.name },
-                                brand = brand,
-                                category = category,
-                                color = color,
-                                size = size,
-                                season = season,
-                                occasion = occasion,
-                                imageUri = imageUri
-                            )
+            Spacer(modifier = Modifier.height(20.dp))
+
+            SeasonSelector(value = season) { season = it }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        HorizontalDivider(color = AppColors.Divider)
+        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            FlatButton(
+                text = "Save changes",
+                enabled = category.isNotBlank(),
+                loading = isSaving,
+                onClick = {
+                    isSaving = true
+                    onClothingUpdated(
+                        clothingItem.copy(
+                            name = name.ifBlank { clothingItem.name },
+                            type = type,
+                            category = category,
+                            color = color,
+                            season = season,
+                            imageUri = imageUri
                         )
-                    }
-                )
+                    )
+                }
+            )
+        }
+    }
+
+    if (showTypePicker) {
+        TypePickerSheet(
+            current = type,
+            onPick = { picked ->
+                type = picked
+                ClothingTypes.categoryOf(picked)?.let { category = it }
+                showTypePicker = false
+            },
+            onDismiss = { showTypePicker = false }
+        )
+    }
+
+    if (showColorPicker) {
+        AppSheet(onDismiss = { showColorPicker = false }) {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 20.dp)
+                    .navigationBarsPadding()
+                    .padding(bottom = 24.dp)
+            ) {
+                ColorSwatchPicker("Colour", ClothingOptions.colors, color) {
+                    color = it
+                    showColorPicker = false
+                }
             }
         }
     }

@@ -5,6 +5,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.vishalsharma.whatwewear.data.remote.model.ClothingDto
 import com.vishalsharma.whatwewear.data.remote.model.WearLogDto
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -196,5 +197,19 @@ class WardrobeRepository @Inject constructor(
             mapOf("wearCount" to newWearCount, "lastWornAt" to newLastWornAt)
         )
         batch.commit().await()
+    }
+    // Deletes every clothing item and wear-log day of the signed-in user, in batches.
+    // It reads from the server, so it fails fast when the phone is offline instead of deleting half.
+    suspend fun deleteAllUserData() {
+        val user = userDocument()
+        for (name in listOf("clothing", "wearLog")) {
+            while (true) {
+                val snapshot = user.collection(name).limit(400).get(Source.SERVER).await()
+                if (snapshot.isEmpty) break
+                val batch = firestore.batch()
+                snapshot.documents.forEach { batch.delete(it.reference) }
+                batch.commit().await()
+            }
+        }
     }
 }

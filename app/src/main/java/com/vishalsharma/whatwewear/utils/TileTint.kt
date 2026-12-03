@@ -15,8 +15,7 @@ fun tileTint(color: String): Color = when (color.trim().lowercase()) {
     else -> AppColors.Surface
 }
 
-// New photos are transparent (WebP) and sit on a tint. Older photos carry a beige box,
-// so their tile uses that same beige and the box disappears.
+
 fun ClothingItem.tileColor(): Color =
     if (imageUri?.startsWith("data:image/webp") == true) tileTint(color)
     else Color(0xFFF2EBE4)
