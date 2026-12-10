@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vishalsharma.whatwewear.ui.theme.AppColors
+import com.vishalsharma.whatwewear.ui.theme.AppText
 
 private val Brown = AppColors.Ink
 private val PillBackground = AppColors.PillFill
@@ -81,8 +82,7 @@ fun ChipGroup(
                 Text(
                     text = option,
                     color = textColor,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
+                    style = AppText.Body, fontWeight = FontWeight.Medium,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(background)
@@ -119,12 +119,7 @@ fun ColorSwatchPicker(
         Row(verticalAlignment = Alignment.CenterVertically) {
             FieldLabel(label)
             if (selected.isNotBlank()) {
-                Text(
-                    text = "   ·   $selected",
-                    color = Ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Text(text = "   ·   $selected", style = AppText.Body, fontWeight = FontWeight.Medium, color = Ink)
             }
         }
         Spacer(modifier = Modifier.height(10.dp))

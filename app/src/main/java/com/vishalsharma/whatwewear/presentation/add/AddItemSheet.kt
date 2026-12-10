@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.vishalsharma.whatwewear.presentation.components.AppSheet
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 
 @Composable
 fun AddItemSheet(
@@ -60,13 +61,7 @@ fun AddItemSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Add an item",
-                    fontFamily = AppFonts.Sans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    color = AppColors.Ink
-                )
+                Text(text = "Add an item", style = AppText.Headline, color = AppColors.Ink)
                 Icon(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = "Close",
@@ -77,12 +72,7 @@ fun AddItemSheet(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "We read the photo and fill in the details.",
-                fontFamily = AppFonts.Sans,
-                fontSize = 16.sp,
-                color = AppColors.Muted
-            )
+            Text(text = "We read the photo and fill in the details.", style = AppText.Body, color = AppColors.Muted)
             Spacer(modifier = Modifier.height(16.dp))
             HorizontalDivider(color = AppColors.Divider)
             SourceRow(
@@ -126,19 +116,8 @@ private fun SourceRow(icon: ImageVector, title: String, subtitle: String, onClic
         }
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontFamily = AppFonts.Sans,
-                fontWeight = FontWeight.Medium,
-                fontSize = 18.sp,
-                color = AppColors.Ink
-            )
-            Text(
-                text = subtitle,
-                fontFamily = AppFonts.Sans,
-                fontSize = 15.sp,
-                color = AppColors.Muted
-            )
+            Text(text = title, style = AppText.BodyLarge, fontWeight = FontWeight.Medium, color = AppColors.Ink)
+            Text(text = subtitle, style = AppText.Body, color = AppColors.Muted)
         }
         Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = AppColors.Muted)
     }

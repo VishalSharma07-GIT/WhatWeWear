@@ -52,13 +52,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -68,12 +68,11 @@ import coil.compose.AsyncImage
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.presentation.components.FlatButton
 import com.vishalsharma.whatwewear.ui.theme.AppColors
-import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.rememberImageModel
 import com.vishalsharma.whatwewear.utils.tileColor
 import com.vishalsharma.whatwewear.utils.typeAndColor
 import kotlinx.coroutines.awaitCancellation
-import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
 fun HomeScreen(
@@ -142,16 +141,13 @@ fun HomeScreen(
 
         Text(
             text = state.greeting,
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 34.sp,
+            style = AppText.Display,
             color = AppColors.Ink,
             modifier = Modifier.padding(horizontal = 20.dp)
         )
         Text(
             text = state.dateLine,
-            fontFamily = AppFonts.Sans,
-            fontSize = 18.sp,
+            style = AppText.Body,
             color = AppColors.Muted,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
         )
@@ -161,8 +157,7 @@ fun HomeScreen(
         when {
             state.loadFailed -> Text(
                 text = "Couldn't load your wardrobe right now.",
-                fontFamily = AppFonts.Sans,
-                fontSize = 16.sp,
+                style = AppText.Body,
                 color = AppColors.Muted,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)
             )
@@ -249,17 +244,10 @@ private fun ReadyContent(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "Today",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            color = AppColors.Ink
-        )
+        Text(text = "Today", style = AppText.Section, color = AppColors.Ink)
         Text(
             text = if (state.wornToday) "Worn today" else "Suggested",
-            fontFamily = AppFonts.Sans,
-            fontSize = 18.sp,
+            style = AppText.Body,
             color = AppColors.Muted
         )
     }
@@ -268,22 +256,9 @@ private fun ReadyContent(
 
     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
         Spacer(modifier = Modifier.height(18.dp))
-        Text(
-            text = state.outfitTitle,
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            lineHeight = 26.sp,
-            color = AppColors.Ink
-        )
+        Text(text = state.outfitTitle, style = AppText.Title, color = AppColors.Ink)
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = state.outfitReason,
-            fontFamily = AppFonts.Sans,
-            fontSize = 18.sp,
-            lineHeight = 25.sp,
-            color = AppColors.Muted
-        )
+        Text(text = state.outfitReason, style = AppText.Body, color = AppColors.Muted)
 
         Spacer(modifier = Modifier.height(18.dp))
 
@@ -317,8 +292,7 @@ private fun ReadyContent(
         HorizontalDivider(color = AppColors.Divider)
         Text(
             text = state.statsLine,
-            fontFamily = AppFonts.Sans,
-            fontSize = 17.sp,
+            style = AppText.Body,
             color = AppColors.Muted,
             modifier = Modifier.padding(vertical = 16.dp)
         )
@@ -423,13 +397,7 @@ private fun ItemRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            color = AppColors.Ink
-        )
+        Text(text = title, style = AppText.Section, color = AppColors.Ink)
         Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = AppColors.Ink)
     }
 
@@ -474,17 +442,14 @@ private fun ItemTile(item: ClothingItem, onClick: () -> Unit) {
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = item.name,
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 17.sp,
+            style = AppText.BodyStrong,
             color = AppColors.Ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             text = item.typeAndColor(),
-            fontFamily = AppFonts.Sans,
-            fontSize = 16.sp,
+            style = AppText.Caption,
             color = AppColors.Muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -512,13 +477,7 @@ private fun BuildingContent(
                 .align(Alignment.BottomStart)
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
         ) {
-            Text(
-                text = state.needsMoreTitle,
-                fontFamily = AppFonts.Sans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 21.sp,
-                color = AppColors.Ink
-            )
+            Text(text = state.needsMoreTitle, style = AppText.Title, color = AppColors.Ink)
             Spacer(modifier = Modifier.height(14.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -538,8 +497,7 @@ private fun BuildingContent(
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "${state.progressFilled} of ${state.progressTotal} items added",
-                fontFamily = AppFonts.Sans,
-                fontSize = 17.sp,
+                style = AppText.Body,
                 color = AppColors.Muted
             )
         }
@@ -562,8 +520,6 @@ private fun BuildingContent(
         onItemClick = onClothingClick
     )
 }
-
-
 
 @Composable
 private fun EmptyContent(
@@ -615,19 +571,11 @@ private fun EmptyContent(
 
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
             Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = "Add your first item",
-                fontFamily = AppFonts.Sans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 26.sp,
-                color = AppColors.Ink
-            )
+            Text(text = "Add your first item", style = AppText.Headline, color = AppColors.Ink)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Take a photo of a piece of clothing. We fill in the details.",
-                fontFamily = AppFonts.Sans,
-                fontSize = 17.sp,
-                lineHeight = 24.sp,
+                style = AppText.Body,
                 color = AppColors.Muted
             )
 
@@ -660,17 +608,11 @@ private fun EmptyContent(
                     ) {
                         Text(
                             text = "${index + 1}",
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 16.sp,
+                            style = AppText.Caption,
                             color = AppColors.Muted,
                             modifier = Modifier.width(36.dp)
                         )
-                        Text(
-                            text = step,
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 18.sp,
-                            color = AppColors.Ink
-                        )
+                        Text(text = step, style = AppText.BodyLarge, color = AppColors.Ink)
                     }
                 }
                 HorizontalDivider(color = AppColors.Divider)

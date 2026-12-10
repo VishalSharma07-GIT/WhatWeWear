@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 
 @Composable
 fun OnboardingPageContent(
@@ -50,21 +51,11 @@ fun OnboardingPageContent(
                 .background(AppColors.Paper)
                 .padding(start = 32.dp, end = 32.dp, top = 40.dp)
         ) {
-            Text(
-                text = page.title,
-                fontFamily = AppFonts.Serif,
-                fontWeight = FontWeight.Medium,
-                fontSize = 40.sp,
-                lineHeight = 45.sp,
-                letterSpacing = (-0.5).sp,
-                color = AppColors.Wordmark
-            )
+            Text(text = page.title, style = AppText.OnboardingTitle, color = AppColors.Wordmark)
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = page.description,
-                fontFamily = AppFonts.Sans,
-                fontSize = 16.sp,
-                lineHeight = 25.sp,
+                style = AppText.BodyLarge.copy(lineHeight = 23.sp),
                 color = AppColors.OnboardingBody
             )
         }

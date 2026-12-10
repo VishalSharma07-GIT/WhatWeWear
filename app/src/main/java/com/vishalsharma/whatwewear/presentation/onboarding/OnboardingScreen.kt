@@ -34,6 +34,7 @@ import com.vishalsharma.whatwewear.data.preferences.OnboardingPreferences
 import com.vishalsharma.whatwewear.presentation.navigation.NavRoutes
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import kotlinx.coroutines.launch
 
 @Composable
@@ -95,9 +96,8 @@ fun OnboardingScreen(
 
             Text(
                 text = if (isLastPage) "Get started" else "Skip",
-                fontFamily = AppFonts.Sans,
+                style = AppText.BodyLarge,
                 fontWeight = FontWeight.Medium,
-                fontSize = 16.sp,
                 color = AppColors.Ink,
                 modifier = Modifier
                     .clickable { finish() }

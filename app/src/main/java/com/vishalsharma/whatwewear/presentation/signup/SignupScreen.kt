@@ -54,6 +54,7 @@ import com.vishalsharma.whatwewear.presentation.components.textfields.PrimaryTex
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppColors.Wordmark
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import kotlinx.coroutines.launch
 
 @Composable
@@ -106,20 +107,9 @@ fun SignupScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        Text(
-            text = "Create Account",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 30.sp,
-            color = AppColors.Ink
-        )
+        Text(text = "Create Account", style = AppText.Display, color = AppColors.Ink)
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Create your wardrobe account",
-            fontFamily = AppFonts.Sans,
-            fontSize = 17.sp,
-            color = AppColors.Muted
-        )
+        Text(text = "Create your wardrobe account", style = AppText.BodyLarge, color = AppColors.Muted)
 
         Spacer(modifier = Modifier.height(28.dp))
 
@@ -163,13 +153,7 @@ fun SignupScreen(
         val errorMessage = uiState.error ?: googleState.error
         if (errorMessage != null) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = errorMessage,
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.error,
-                fontFamily = AppFonts.Sans,
-                fontSize = 14.sp
-            )
+            Text(text = errorMessage, modifier = Modifier.fillMaxWidth(), style = AppText.Body, color = MaterialTheme.colorScheme.error)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -222,20 +206,9 @@ fun SignupScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "Already have an account?",
-                color = AppColors.Muted,
-                fontFamily = AppFonts.Sans,
-                fontSize = 15.sp
-            )
+            Text(text = "Already have an account?", style = AppText.Body, color = AppColors.Muted)
             TextButton(onClick = onLoginClick) {
-                Text(
-                    text = "Sign In",
-                    color = AppColors.Ink,
-                    fontFamily = AppFonts.Sans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
+                Text(text = "Sign In", style = AppText.Body, fontWeight = FontWeight.Bold, color = AppColors.Ink)
             }
         }
 

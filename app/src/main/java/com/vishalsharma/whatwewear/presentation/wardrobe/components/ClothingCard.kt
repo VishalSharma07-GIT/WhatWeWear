@@ -21,6 +21,7 @@ import coil.compose.AsyncImage
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.rememberImageModel
 import com.vishalsharma.whatwewear.utils.tileColor
 import com.vishalsharma.whatwewear.utils.typeAndColor
@@ -57,23 +58,8 @@ fun ClothingCard(
         Column(
             modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 16.dp)
         ) {
-            Text(
-                text = item.name,
-                fontFamily = AppFonts.Sans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = AppColors.Ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = item.typeAndColor(),
-                fontFamily = AppFonts.Sans,
-                fontSize = 16.sp,
-                color = AppColors.Muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Text(text = item.name, style = AppText.BodyStrong, color = AppColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = item.typeAndColor(), style = AppText.Caption, color = AppColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

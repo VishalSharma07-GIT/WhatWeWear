@@ -59,6 +59,7 @@ import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.presentation.components.ClothingOptions
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.RecentSearches
 import com.vishalsharma.whatwewear.utils.Seasons
 import com.vishalsharma.whatwewear.utils.rememberImageModel
@@ -140,22 +141,13 @@ fun WardrobeSearchDialog(
                     Spacer(modifier = Modifier.width(12.dp))
                     Box(modifier = Modifier.weight(1f)) {
                         if (query.isEmpty()) {
-                            Text(
-                                text = "Search your wardrobe",
-                                fontFamily = AppFonts.Sans,
-                                fontSize = 18.sp,
-                                color = AppColors.Muted
-                            )
+                            Text(text = "Search your wardrobe", style = AppText.BodyLarge, color = AppColors.Muted)
                         }
                         BasicTextField(
                             value = query,
                             onValueChange = { query = it },
                             singleLine = true,
-                            textStyle = TextStyle(
-                                fontFamily = AppFonts.Sans,
-                                fontSize = 18.sp,
-                                color = AppColors.Ink
-                            ),
+                            textStyle = AppText.BodyLarge.copy(color = AppColors.Ink),
                             cursorBrush = SolidColor(AppColors.Ink),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = {
@@ -169,15 +161,7 @@ fun WardrobeSearchDialog(
                     }
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = "Cancel",
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 18.sp,
-                    color = AppColors.Ink,
-                    modifier = Modifier
-                        .clickable(onClick = onDismiss)
-                        .padding(vertical = 8.dp)
-                )
+                Text(text = "Cancel", style = AppText.BodyLarge, color = AppColors.Ink, modifier = Modifier.clickable(onClick = onDismiss).padding(vertical = 8.dp))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -208,9 +192,7 @@ fun WardrobeSearchDialog(
                                 1 -> "1 result"
                                 else -> "${results.size} results"
                             },
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 15.sp,
-                            color = AppColors.Muted,
+                            style = AppText.Body, color = AppColors.Muted,
                             modifier = Modifier.padding(bottom = 12.dp)
                         )
                     }
@@ -227,16 +209,9 @@ fun WardrobeSearchDialog(
 
                 if (recentList.isNotEmpty()) {
                     item(key = "recent_title") {
-                        Text(
-                            text = "Recent searches",
-                            fontFamily = AppFonts.Sans,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            color = AppColors.Ink,
-                            modifier = Modifier.padding(top = 28.dp, bottom = 4.dp)
-                        )
+                        Text(text = "Recent searches", style = AppText.Section, color = AppColors.Ink, modifier = Modifier.padding(top = 28.dp, bottom = 4.dp))
                     }
-                    items(recentList, key = { "recent_" + it }) { recent ->
+                    items(recentList, key = { "recent_$it" }) { recent ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -245,13 +220,7 @@ fun WardrobeSearchDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = recent,
-                                fontFamily = AppFonts.Sans,
-                                fontSize = 18.sp,
-                                color = AppColors.Ink,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Text(text = recent, style = AppText.BodyLarge, color = AppColors.Ink, modifier = Modifier.weight(1f))
                             Icon(
                                 imageVector = Icons.Outlined.Close,
                                 contentDescription = "Remove",
@@ -278,14 +247,8 @@ private fun SearchTab(label: String, count: Int, selected: Boolean, onClick: () 
         modifier = Modifier.clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "$label $count",
-            fontFamily = AppFonts.Sans,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            fontSize = 18.sp,
-            color = if (selected) AppColors.Ink else AppColors.Muted,
-            modifier = Modifier.padding(vertical = 10.dp)
-        )
+        Text(text = "$label $count", style = AppText.BodyLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) AppColors.Ink else AppColors.Muted, modifier = Modifier.padding(vertical = 10.dp))
         Box(
             modifier = Modifier
                 .height(2.dp)
@@ -322,23 +285,8 @@ private fun ResultRow(item: ClothingItem, onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.name,
-                    fontFamily = AppFonts.Sans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = AppColors.Ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = item.typeAndColor() + " · " + item.wornLabel(),
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 15.sp,
-                    color = AppColors.Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Text(text = item.name, style = AppText.BodyStrong, color = AppColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = item.typeAndColor() + " · " + item.wornLabel(), style = AppText.Caption, color = AppColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = AppColors.Muted)
         }

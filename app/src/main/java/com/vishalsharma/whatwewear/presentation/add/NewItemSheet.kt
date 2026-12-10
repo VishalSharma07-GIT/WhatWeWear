@@ -53,6 +53,7 @@ import com.vishalsharma.whatwewear.presentation.components.SelectableChip
 import com.vishalsharma.whatwewear.presentation.components.swatchColor
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.ClothingTypes
 import com.vishalsharma.whatwewear.utils.Seasons
 import com.vishalsharma.whatwewear.utils.rememberImageModel
@@ -125,20 +126,9 @@ fun NewItemSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(
-                        text = "New item",
-                        fontFamily = AppFonts.Sans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp,
-                        color = AppColors.Ink
-                    )
+                    Text(text = "New item", style = AppText.Headline, color = AppColors.Ink)
                     if (positionLabel != null) {
-                        Text(
-                            text = positionLabel,
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 14.sp,
-                            color = AppColors.Muted
-                        )
+                        Text(text = positionLabel, style = AppText.Body, color = AppColors.Muted)
                     }
                 }
                 when {
@@ -149,12 +139,7 @@ fun NewItemSheet(
                             color = AppColors.Ink
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Reading your photo",
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 15.sp,
-                            color = AppColors.Ink
-                        )
+                        Text(text = "Reading your photo", style = AppText.Body, color = AppColors.Ink)
                     }
 
                     done != null -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,22 +150,11 @@ fun NewItemSheet(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Filled in from photo",
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 15.sp,
-                            color = AppColors.Ink
-                        )
+                        Text(text = "Filled in from photo", style = AppText.Body, color = AppColors.Ink)
                     }
 
-                    state is AnalyzeState.Failed -> Text(
-                        text = "Try again",
-                        fontFamily = AppFonts.Sans,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        color = AppColors.Ink,
-                        modifier = Modifier.clickable { viewModel.analyze(photo) }
-                    )
+                    state is AnalyzeState.Failed -> Text(text = "Try again", style = AppText.Body, fontWeight = FontWeight.Medium, color = AppColors.Ink,
+                        modifier = Modifier.clickable { viewModel.analyze(photo) })
                 }
             }
 
@@ -216,9 +190,7 @@ fun NewItemSheet(
                         } else {
                             "Tap any field to change it."
                         },
-                        fontFamily = AppFonts.Sans,
-                        fontSize = 14.sp,
-                        color = AppColors.Muted
+                        style = AppText.Body, color = AppColors.Muted
                     )
                 }
             }
@@ -277,21 +249,11 @@ fun NewItemSheet(
 
             if (!isReading && category.isBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Choose a type to continue.",
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 14.sp,
-                    color = AppColors.Muted
-                )
+                Text(text = "Choose a type to continue.", style = AppText.Body, color = AppColors.Muted)
             }
             if (saveFailed) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Couldn't save. Check your internet and try again.",
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.error
-                )
+                Text(text = "Couldn't save. Check your internet and try again.", style = AppText.Body, color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -336,13 +298,7 @@ fun NewItemSheet(
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
         ) {
-            Text(
-                text = "Type",
-                fontFamily = AppFonts.Sans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                color = AppColors.Ink
-            )
+            Text(text = "Type", style = AppText.Headline, color = AppColors.Ink)
             Spacer(modifier = Modifier.height(12.dp))
             ClothingTypes.byCategory.forEach { (category, types) ->
                 DesignLabel(category)

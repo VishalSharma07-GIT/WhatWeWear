@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.vishalsharma.whatwewear.presentation.components.FlatButton
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 
 @Composable
 fun EmptyWardrobeState(onAddClothingClick: () -> Unit) {
@@ -24,20 +25,9 @@ fun EmptyWardrobeState(onAddClothingClick: () -> Unit) {
             .padding(horizontal = 20.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Your wardrobe is empty",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            color = AppColors.Ink
-        )
+        Text(text = "Your wardrobe is empty", style = AppText.Headline, color = AppColors.Ink)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Add a photo of a piece to get started.",
-            fontFamily = AppFonts.Sans,
-            fontSize = 16.sp,
-            color = AppColors.Muted
-        )
+        Text(text = "Add a photo of a piece to get started.", style = AppText.Body, color = AppColors.Muted)
         Spacer(modifier = Modifier.height(24.dp))
         FlatButton(text = "Add an item", onClick = onAddClothingClick)
     }

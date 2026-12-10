@@ -38,6 +38,7 @@ import com.vishalsharma.whatwewear.presentation.components.buttons.PrimaryButton
 import com.vishalsharma.whatwewear.presentation.components.textfields.PrimaryTextField
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 
 @Composable
 fun ForgotPasswordScreen(
@@ -81,22 +82,9 @@ fun ForgotPasswordScreen(
 
         Spacer(modifier = Modifier.height(80.dp))
 
-        Text(
-            text = "Forgot Password",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 30.sp,
-            color = AppColors.Ink,
-            textAlign = TextAlign.Center
-        )
+        Text(text = "Forgot Password", style = AppText.Display, color = AppColors.Ink, textAlign = TextAlign.Center)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Enter your email and we'll send you a password reset link.",
-            fontFamily = AppFonts.Sans,
-            fontSize = 16.sp,
-            color = AppColors.Muted,
-            textAlign = TextAlign.Center
-        )
+        Text(text = "Enter your email and we'll send you a password reset link.", style = AppText.Body, color = AppColors.Muted, textAlign = TextAlign.Center)
 
         Spacer(modifier = Modifier.height(32.dp))
 
@@ -112,13 +100,7 @@ fun ForgotPasswordScreen(
 
         uiState.error?.let {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error,
-                fontFamily = AppFonts.Sans,
-                fontSize = 14.sp,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Text(text = it, style = AppText.Body, color = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxWidth())
         }
 
         Spacer(modifier = Modifier.height(24.dp))

@@ -39,6 +39,7 @@ import com.vishalsharma.whatwewear.presentation.components.SelectableChip
 import com.vishalsharma.whatwewear.presentation.components.swatchColor
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.NOT_WORN_DAYS
 import com.vishalsharma.whatwewear.utils.Seasons
 
@@ -72,22 +73,8 @@ fun WardrobeFilterSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Filter",
-                    fontFamily = AppFonts.Sans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 26.sp,
-                    color = AppColors.Ink
-                )
-                Text(
-                    text = "Reset",
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 17.sp,
-                    color = AppColors.Muted,
-                    modifier = Modifier
-                        .clickable(onClick = onReset)
-                        .padding(vertical = 8.dp, horizontal = 4.dp)
-                )
+                Text(text = "Filter", style = AppText.Headline, color = AppColors.Ink)
+                Text(text = "Reset", style = AppText.BodyLarge, color = AppColors.Muted, modifier = Modifier.clickable(onClick = onReset).padding(vertical = 8.dp, horizontal = 4.dp))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -202,12 +189,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            fontFamily = AppFonts.Sans,
-            fontSize = 18.sp,
-            color = AppColors.Ink
-        )
+        Text(text = label, style = AppText.BodyLarge, color = AppColors.Ink)
         Box(
             modifier = Modifier
                 .width(52.dp)

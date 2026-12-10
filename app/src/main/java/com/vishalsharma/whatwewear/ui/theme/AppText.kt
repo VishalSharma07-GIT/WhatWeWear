@@ -34,4 +34,13 @@ object AppText {
     val Label = s(11, FontWeight.Medium)
 
     val Stat = s(28, FontWeight.Bold)
+    // Onboarding headline (serif)
+    val OnboardingTitle = TextStyle(
+        fontFamily = AppFonts.Serif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 32.sp,
+        lineHeight = 37.sp,
+        letterSpacing = (-0.5).sp
+    )
+
 }

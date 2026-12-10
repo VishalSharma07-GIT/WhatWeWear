@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -132,9 +133,9 @@ fun ImageEditorDialog(
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Outlined.Close, contentDescription = "Close", tint = Color.White)
                 }
-                Text("Edit photo", color = Color.White, fontSize = 17.sp)
+                Text("Edit photo", color = Color.White, style = AppText.BodyLarge)
                 TextButton(onClick = { onDone(applyCrop()) }) {
-                    Text("Done", color = Color.White, fontSize = 16.sp)
+                    Text("Done", color = Color.White, style = AppText.BodyLarge)
                 }
             }
 
@@ -144,7 +145,9 @@ fun ImageEditorDialog(
                     .fillMaxWidth()
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
-            ) {
+            )
+
+            {
                 val density = LocalDensity.current
                 val scale = min(
                     constraints.maxWidth.toFloat() / working.width,
@@ -261,7 +264,7 @@ private fun ToolButton(icon: ImageVector, label: String, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, contentDescription = label, tint = Color.White)
-        Text(label, color = Color.White, fontSize = 12.sp)
+        Text(label, color = Color.White, style = AppText.Caption)
     }
 }
 
