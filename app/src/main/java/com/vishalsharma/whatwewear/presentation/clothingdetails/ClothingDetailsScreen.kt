@@ -65,6 +65,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun ClothingDetailsScreen(
@@ -120,7 +122,7 @@ fun ClothingDetailsScreen(
             ) {
                 AsyncImage(
                     model = rememberImageModel(clothingItem.imageUri),
-                    contentDescription = clothingItem.name,
+                    contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -183,6 +185,7 @@ fun ClothingDetailsScreen(
             // Name and subline
             Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp)) {
                 Text(
+                    modifier = Modifier.semantics { heading() },
                     text = clothingItem.name,
                     style = AppText.Display.copy(lineHeight = 34.sp),
                     color = AppColors.Ink

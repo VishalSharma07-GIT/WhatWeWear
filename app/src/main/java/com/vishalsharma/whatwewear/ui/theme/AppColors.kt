@@ -50,4 +50,5 @@ object AppColors {
     val PillFill = Color(0xFFE6E4DE)
     val OnboardingCream = Color(0xFFFBF3DB)
     val DotInactive = Color(0xFFDAD8D2)
+
 }

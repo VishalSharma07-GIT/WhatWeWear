@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material.icons.outlined.EventAvailable
@@ -32,12 +30,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vishalsharma.whatwewear.presentation.navigation.NavRoutes
 import com.vishalsharma.whatwewear.ui.theme.AppColors
-import com.vishalsharma.whatwewear.ui.theme.AppFonts
 import com.vishalsharma.whatwewear.ui.theme.AppText
 
 @Composable
@@ -53,17 +52,17 @@ fun BottomNavigationBar(
     ) {
         HorizontalDivider(color = AppColors.Divider)
 
+        // 64dp of bar + the phone's gesture area = about 88dp
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(72.dp),
+                .height(64.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavItem(
                 label = "Home",
                 icon = Icons.Outlined.Home,
-                selectedIcon = Icons.Filled.Home,
                 selected = currentRoute == NavRoutes.Home,
                 onClick = { onItemClick(NavRoutes.Home) },
                 modifier = Modifier.weight(1f)
@@ -71,7 +70,6 @@ fun BottomNavigationBar(
             NavItem(
                 label = "Wardrobe",
                 icon = Icons.Outlined.Checkroom,
-                selectedIcon = Icons.Outlined.Checkroom,
                 selected = currentRoute == NavRoutes.Wardrobe,
                 onClick = { onItemClick(NavRoutes.Wardrobe) },
                 modifier = Modifier.weight(1f)
@@ -87,16 +85,16 @@ fun BottomNavigationBar(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(AppColors.Primary)
-                        .clickable(onClick = onAddClick),
+                        .clickable(role = Role.Button, onClick = onAddClick),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = "Add an item",
                         tint = Color.White,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -104,7 +102,6 @@ fun BottomNavigationBar(
             NavItem(
                 label = "Worn",
                 icon = Icons.Outlined.EventAvailable,
-                selectedIcon = Icons.Outlined.EventAvailable,
                 selected = currentRoute == NavRoutes.Worn,
                 onClick = { onItemClick(NavRoutes.Worn) },
                 modifier = Modifier.weight(1f)
@@ -112,7 +109,6 @@ fun BottomNavigationBar(
             NavItem(
                 label = "Profile",
                 icon = Icons.Outlined.Person,
-                selectedIcon = Icons.Filled.Person,
                 selected = currentRoute == NavRoutes.Profile,
                 onClick = { onItemClick(NavRoutes.Profile) },
                 modifier = Modifier.weight(1f)
@@ -125,7 +121,6 @@ fun BottomNavigationBar(
 private fun NavItem(
     label: String,
     icon: ImageVector,
-    selectedIcon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -137,16 +132,18 @@ private fun NavItem(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                role = Role.Tab,
                 onClick = onClick
-            ),
+            )
+            .semantics { this.selected = selected },
         contentAlignment = Alignment.Center
     ) {
         if (selected) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .width(48.dp)
-                    .height(3.dp)
+                    .width(24.dp)
+                    .height(2.dp)
                     .background(AppColors.Ink)
             )
         }
@@ -154,16 +151,17 @@ private fun NavItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            // The text below names the tab, so the icon stays silent
             Icon(
-                imageVector = if (selected) selectedIcon else icon,
-                contentDescription = label,
+                imageVector = icon,
+                contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(24.dp)
             )
             Text(
                 text = label,
                 style = AppText.Label,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = color,
                 maxLines = 1
             )

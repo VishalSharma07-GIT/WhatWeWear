@@ -2,6 +2,7 @@ package com.vishalsharma.whatwewear.presentation.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.vishalsharma.whatwewear.presentation.components.OfflineBanner
 import com.vishalsharma.whatwewear.presentation.navigation.components.BottomNavigationBar
+import com.vishalsharma.whatwewear.ui.theme.AppColors
 
 @Composable
 fun MainAppScaffold(
@@ -22,6 +24,9 @@ fun MainAppScaffold(
     val currentRoute = navBackStackEntry?.destination?.route
 
     Scaffold(
+        containerColor = AppColors.Background,
+        // Each screen adds the status-bar space itself, once. Not here too.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             BottomNavigationBar(
                 currentRoute = currentRoute,

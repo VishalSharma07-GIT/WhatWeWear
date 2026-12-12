@@ -31,7 +31,7 @@ object AppText {
 
     val Caption = s(13)
 
-    val Label = s(11, FontWeight.Medium)
+    val Label = s(12, FontWeight.Medium)
 
     val Stat = s(28, FontWeight.Bold)
     // Onboarding headline (serif)

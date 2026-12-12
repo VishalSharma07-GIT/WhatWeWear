@@ -13,14 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.ui.theme.AppColors
-import com.vishalsharma.whatwewear.ui.theme.AppFonts
 import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.rememberImageModel
 import com.vishalsharma.whatwewear.utils.tileColor
@@ -31,11 +31,14 @@ fun ClothingCard(
     item: ClothingItem,
     onClick: () -> Unit = {}
 ) {
+    val summary = listOf(item.name, item.typeAndColor()).filter { it.isNotBlank() }.joinToString(", ")
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(AppColors.Background)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = summary }
     ) {
         Box(
             modifier = Modifier
@@ -47,7 +50,7 @@ fun ClothingCard(
             if (!item.imageUri.isNullOrBlank()) {
                 AsyncImage(
                     model = rememberImageModel(item.imageUri),
-                    contentDescription = item.name,
+                    contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()

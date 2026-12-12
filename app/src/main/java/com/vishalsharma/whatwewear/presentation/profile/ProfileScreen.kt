@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,7 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
@@ -49,6 +50,7 @@ import com.vishalsharma.whatwewear.presentation.components.FlatButton
 import com.vishalsharma.whatwewear.presentation.components.textfields.PasswordTextField
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppFonts
+import com.vishalsharma.whatwewear.ui.theme.AppText
 import kotlinx.coroutines.launch
 
 @Composable
@@ -124,10 +126,9 @@ fun ProfileScreen(
 
         Text(
             text = "Profile",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 34.sp,
-            color = AppColors.Ink
+            style = AppText.Display,
+            color = AppColors.Ink,
+            modifier = Modifier.semantics { heading() }
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -142,28 +143,15 @@ fun ProfileScreen(
             ) {
                 Text(
                     text = viewModel.name.firstOrNull()?.uppercase() ?: "U",
-                    fontFamily = AppFonts.Sans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 26.sp,
+                    style = AppText.Headline,
                     color = AppColors.Ink
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column {
-                Text(
-                    text = viewModel.name,
-                    fontFamily = AppFonts.Sans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    color = AppColors.Ink
-                )
+                Text(text = viewModel.name, style = AppText.Headline, color = AppColors.Ink)
                 if (viewModel.email.isNotBlank()) {
-                    Text(
-                        text = viewModel.email,
-                        fontFamily = AppFonts.Sans,
-                        fontSize = 16.sp,
-                        color = AppColors.Muted
-                    )
+                    Text(text = viewModel.email, style = AppText.BodyLarge, color = AppColors.Muted)
                 }
             }
         }
@@ -178,32 +166,29 @@ fun ProfileScreen(
             onClick = { showLogoutDialog = true }
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        Text(
-            text = "Delete account",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Medium,
-            fontSize = 15.sp,
-            color = AppColors.Danger,
+        Box(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .clickable {
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button) {
                     password = ""
                     viewModel.clearDeleteError()
                     showDeleteDialog = true
                 }
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        )
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = "Delete account", style = AppText.Button, color = AppColors.Danger)
+        }
 
         Spacer(modifier = Modifier.weight(1f))
 
         if (version.isNotBlank()) {
             Text(
                 text = "WHATWEWEAR  ·  VERSION $version",
-                fontFamily = AppFonts.Mono,
-                fontSize = 12.sp,
-                letterSpacing = 1.sp,
+                style = AppText.Label.copy(fontFamily = AppFonts.Mono, letterSpacing = 1.sp),
                 color = AppColors.Muted,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
@@ -216,18 +201,23 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
             containerColor = AppColors.Background,
-            title = { Text("Log out?") },
-            text = { Text("You can log back in anytime. Your wardrobe stays saved.") },
+            title = { Text("Log out?", style = AppText.Headline, color = AppColors.Ink) },
+            text = {
+                Text(
+                    "You can log back in anytime. Your wardrobe stays saved.",
+                    style = AppText.Body, color = AppColors.Muted
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     showLogoutDialog = false
                     viewModel.signOut()
                     onLoggedOut()
-                }) { Text("Log out", color = AppColors.Danger, fontWeight = FontWeight.Bold) }
+                }) { Text("Log out", style = AppText.Button, color = AppColors.Danger) }
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("Cancel", color = AppColors.Ink)
+                    Text("Cancel", style = AppText.Button, color = AppColors.Ink)
                 }
             }
         )
@@ -237,20 +227,20 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { if (!deleteState.isWorking) showDeleteDialog = false },
             containerColor = AppColors.Background,
-            title = { Text("Delete your account?") },
+            title = { Text("Delete your account?", style = AppText.Headline, color = AppColors.Ink) },
             text = {
                 Column {
                     Text(
                         "This permanently deletes your wardrobe, your wear history and your login. " +
-                                "It can't be undone."
+                                "It can't be undone.",
+                        style = AppText.Body, color = AppColors.Muted
                     )
                     Spacer(modifier = Modifier.height(16.dp))
 
                     if (viewModel.usesPassword) {
                         Text(
                             text = "Enter your password to confirm.",
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 14.sp,
+                            style = AppText.Body,
                             color = AppColors.Muted
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -261,20 +251,14 @@ fun ProfileScreen(
                     } else {
                         Text(
                             text = "Confirm with Google to continue.",
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 14.sp,
+                            style = AppText.Body,
                             color = AppColors.Muted
                         )
                     }
 
                     deleteState.error?.let {
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = it,
-                            color = MaterialTheme.colorScheme.error,
-                            fontFamily = AppFonts.Sans,
-                            fontSize = 14.sp
-                        )
+                        Text(text = it, style = AppText.Body, color = AppColors.Danger)
                     }
 
                     if (deleteState.isWorking) {
@@ -286,7 +270,7 @@ fun ProfileScreen(
                                 color = AppColors.Ink
                             )
                             Spacer(modifier = Modifier.width(10.dp))
-                            Text("Deleting your account…", fontSize = 14.sp)
+                            Text("Deleting your account…", style = AppText.Body, color = AppColors.Ink)
                         }
                     }
                 }
@@ -302,8 +286,8 @@ fun ProfileScreen(
                 ) {
                     Text(
                         text = if (viewModel.usesPassword) "Delete account" else "Confirm with Google",
-                        color = AppColors.Danger,
-                        fontWeight = FontWeight.Bold
+                        style = AppText.Button,
+                        color = AppColors.Danger
                     )
                 }
             },
@@ -311,7 +295,7 @@ fun ProfileScreen(
                 TextButton(
                     enabled = !deleteState.isWorking,
                     onClick = { showDeleteDialog = false }
-                ) { Text("Cancel", color = AppColors.Ink) }
+                ) { Text("Cancel", style = AppText.Button, color = AppColors.Ink) }
             }
         )
     }

@@ -74,6 +74,13 @@ import com.vishalsharma.whatwewear.utils.tileColor
 import com.vishalsharma.whatwewear.utils.wornLabel
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun WornScreen(
@@ -115,7 +122,8 @@ fun WornScreen(
     ) {
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text(text = "Worn", style = AppText.Display, color = AppColors.Ink, modifier = Modifier.padding(horizontal = 20.dp))
+        Text(text = "Worn", style = AppText.Display, color = AppColors.Ink,
+            modifier = Modifier.padding(horizontal = 20.dp).semantics { heading() })
         Text(text = state.statsLine.ifBlank { "Mark outfits as worn to see them here." }, style = AppText.Body, color = AppColors.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -154,7 +162,12 @@ fun WornScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = "Most worn", style = AppText.Section, color = AppColors.Ink)
+                    Text(
+                        text = "Most worn",
+                        style = AppText.Section,
+                        color = AppColors.Ink,
+                        modifier = Modifier.semantics { heading() }
+                    )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(
@@ -235,21 +248,20 @@ private fun CalendarStrip(
     ) {
         Text(text = monthLabel, style = AppText.Section, color = AppColors.Ink)
         val shape = RoundedCornerShape(6.dp)
-        Text(
-            text = "Today",
-            fontFamily = AppFonts.Sans,
-            fontWeight = FontWeight.Medium,
-            fontSize = 15.sp,
-            color = AppColors.Ink,
+        Box(
             modifier = Modifier
+                .heightIn(min = 48.dp)
                 .clip(shape)
                 .border(1.dp, AppColors.Border, shape)
-                .clickable {
+                .clickable(role = Role.Button) {
                     onToday()
                     scope.launch { listState.animateScrollToItem((todayIndex - 3).coerceAtLeast(0)) }
                 }
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = "Today", style = AppText.Button, color = AppColors.Ink)
+        }
     }
 
     Spacer(modifier = Modifier.height(14.dp))
@@ -267,11 +279,20 @@ private fun CalendarStrip(
 
 @Composable
 private fun DayColumn(day: WornDay, onClick: () -> Unit) {
+    val spoken = buildString {
+        append("${day.weekday} ${day.dayNumber} ${day.monthLabel}")
+        if (day.isToday) append(", today")
+        append(if (day.worn) ", worn" else ", nothing logged")
+    }
     Column(
         modifier = Modifier
             .width(54.dp)
             .clip(RoundedCornerShape(27.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = spoken
+                this.selected = day.isSelected
+            }
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -302,7 +323,7 @@ private fun DayColumn(day: WornDay, onClick: () -> Unit) {
                 if (day.worn) {
                     Icon(
                         Icons.Outlined.Check,
-                        contentDescription = "Worn",
+                        contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -448,13 +469,17 @@ private fun PickerSheet(
                 items(items, key = { it.id }) { item ->
                     val isOn = item.id in selected
                     Column(
-                        modifier = Modifier.clickable {
-                            selected = when {
-                                isOn -> selected - item.id
-                                selected.size < 12 -> selected + item.id
-                                else -> selected
+                        modifier = Modifier.toggleable(
+                            value = isOn,
+                            role = Role.Checkbox,
+                            onValueChange = {
+                                selected = when {
+                                    isOn -> selected - item.id
+                                    selected.size < 12 -> selected + item.id
+                                    else -> selected
+                                }
                             }
-                        }
+                        )
                     ) {
                         Box(
                             modifier = Modifier
@@ -468,7 +493,7 @@ private fun PickerSheet(
                         ) {
                             AsyncImage(
                                 model = rememberImageModel(item.imageUri),
-                                contentDescription = item.name,
+                                contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxSize()

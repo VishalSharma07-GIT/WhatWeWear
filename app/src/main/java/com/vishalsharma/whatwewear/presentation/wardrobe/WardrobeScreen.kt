@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.presentation.components.ClothingOptions
@@ -52,12 +51,15 @@ import com.vishalsharma.whatwewear.presentation.wardrobe.components.EmptyWardrob
 import com.vishalsharma.whatwewear.presentation.wardrobe.components.WardrobeFilterSheet
 import com.vishalsharma.whatwewear.presentation.wardrobe.components.WardrobeSearchDialog
 import com.vishalsharma.whatwewear.ui.theme.AppColors
-import com.vishalsharma.whatwewear.ui.theme.AppFonts
 import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.hasSeason
 import com.vishalsharma.whatwewear.utils.isNotWornLately
 import com.vishalsharma.whatwewear.utils.rememberImageModel
 import com.vishalsharma.whatwewear.utils.tileColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun WardrobeScreen(
@@ -106,7 +108,9 @@ fun WardrobeScreen(
             text = "Wardrobe",
             style = AppText.Display,
             color = AppColors.Ink,
-            modifier = Modifier.padding(horizontal = 20.dp)
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .semantics { heading() }
         )
         Text(
             text = if (clothingItems.size == 1) "1 item" else "${clothingItems.size} items",
@@ -130,7 +134,7 @@ fun WardrobeScreen(
                     .clip(RoundedCornerShape(6.dp))
                     .background(AppColors.Field)
                     .border(1.dp, AppColors.Border, RoundedCornerShape(6.dp))
-                    .clickable { showSearch = true }
+                    .clickable(role = Role.Button) { showSearch = true }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -149,12 +153,12 @@ fun WardrobeScreen(
                         if (filterActive) AppColors.Primary else AppColors.Border,
                         RoundedCornerShape(6.dp)
                     )
-                    .clickable { showFilter = true },
+                    .clickable(role = Role.Button) { showFilter = true },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Tune,
-                    contentDescription = "Filter",
+                    contentDescription = if (filterActive) "Filter, filters on" else "Filter",
                     tint = if (filterActive) Color.White else AppColors.Ink
                 )
             }
@@ -279,7 +283,8 @@ private fun CategoryTab(
     Column(
         modifier = Modifier
             .width(76.dp)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
