@@ -73,6 +73,10 @@ import com.vishalsharma.whatwewear.utils.rememberImageModel
 import com.vishalsharma.whatwewear.utils.tileColor
 import com.vishalsharma.whatwewear.utils.typeAndColor
 import kotlinx.coroutines.awaitCancellation
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+
 
 @Composable
 fun HomeScreen(
@@ -495,11 +499,42 @@ private fun BuildingContent(
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "${state.progressFilled} of ${state.progressTotal} items added",
-                style = AppText.Body,
-                color = AppColors.Muted
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(
+                    "Top" to state.hasTop,
+                    "Bottoms" to state.hasBottom,
+                    "Shoes" to state.hasShoes
+                ).forEach { (label, done) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(if (done) AppColors.Ink else Color.Transparent)
+                                .border(1.dp, if (done) AppColors.Ink else AppColors.Border, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (done) {
+                                Icon(
+                                    Icons.Outlined.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = label,
+                            style = AppText.Body,
+                            color = if (done) AppColors.Ink else AppColors.Muted
+                        )
+                    }
+                }
+            }
         }
     }
 

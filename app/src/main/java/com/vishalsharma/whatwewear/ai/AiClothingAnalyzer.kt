@@ -18,26 +18,35 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import javax.inject.Inject
 
+// Every field is empty when the photo did not show it. Nothing is guessed.
 data class AiClothingResult(
     val name: String = "",
-    val category: String = "Tops",
+    val category: String = "",
     val type: String = "",
-    val color: String = "Other",
+    val color: String = "",
     val brand: String = "",
     val season: String = "",
     val occasion: String = "",
+    val isClothing: Boolean = true,
     val box: List<Int> = emptyList()   // [ymin, xmin, ymax, xmax] in 0..1000
 )
+
+class UnreadablePhotoException : Exception("Could not open the photo")
+
+fun Throwable.isNetworkError(): Boolean = generateSequence(this) { it.cause }.any {
+    it is UnknownHostException || it is ConnectException || it is SocketTimeoutException
+}
 
 class AiClothingAnalyzer @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) {
     private val modelNames = listOf(
-
         "gemini-3.5-flash-lite"
-
     )
 
     private fun buildModel(name: String): GenerativeModel =
@@ -52,19 +61,22 @@ class AiClothingAnalyzer @Inject constructor(
         Pick the ONE most prominent clothing item or accessory in the photo and describe ONLY that item.
         Return ONLY JSON:
         {
-          "name": "short descriptive name, e.g. Black acid-wash graphic t-shirt",
-          "category": one of "Tops","Bottoms","Dresses","Outerwear","Shoes","Accessories",
-          "type": "specific type, e.g. t-shirt, jeans, sneakers, watch",
-          "color": one of "Black","White","Blue","Grey","Brown","Green","Red","Other",
+          "is_clothing": true if the photo shows a piece of clothing, a pair of shoes or an accessory, otherwise false,
+          "name": "short descriptive name, e.g. Black acid-wash graphic t-shirt, or empty string",
+          "category": one of "Tops","Bottoms","Dresses","Outerwear","Shoes","Accessories", or empty string,
+          "type": "specific type, e.g. t-shirt, jeans, sneakers, watch, or empty string",
+          "color": one of "Black","White","Blue","Grey","Brown","Green","Red","Other", or empty string,
           "brand": "brand ONLY if clearly visible, otherwise empty string",
-          "season": one of "Spring","Summer","Autumn","Winter",
-          "occasion": one of "Casual","Formal","Party","Work","Sports",
           "box_2d": [ymin, xmin, ymax, xmax]
         }
         box_2d is a tight bounding box around ONLY that item (not the person, not the background),
         as integers from 0 to 1000 relative to the image size.
-        Never guess the brand. If unsure about a field, use your best estimate.
+        If you are not sure about a field, return an empty string for it. Do not guess.
+        Never guess the brand.
     """.trimIndent()
+
+    private fun JSONObject.text(key: String): String =
+        optString(key).trim().let { if (it.equals("null", ignoreCase = true)) "" else it }
 
     suspend fun analyze(bitmap: Bitmap): AiClothingResult = withContext(Dispatchers.IO) {
         var lastError: Exception? = null
@@ -84,18 +96,19 @@ class AiClothingAnalyzer @Inject constructor(
                         List(4) { boxArray.optInt(it) } else emptyList()
                     Log.d("AiAnalyzer", "Success with model $name, box=$box")
                     return@withContext AiClothingResult(
-                        name = json.optString("name"),
-                        category = json.optString("category", "Tops"),
-                        type = json.optString("type"),
-                        color = json.optString("color", "Other"),
-                        brand = json.optString("brand"),
-                        season = json.optString("season"),
-                        occasion = json.optString("occasion"),
+                        name = json.text("name"),
+                        category = json.text("category"),
+                        type = json.text("type"),
+                        color = json.text("color"),
+                        brand = json.text("brand"),
+                        isClothing = json.optBoolean("is_clothing", true),
                         box = box
                     )
                 } catch (e: Exception) {
                     lastError = e
                     Log.w("AiAnalyzer", "Model $name attempt $attempt failed: ${e.message}")
+                    // No internet: retrying will not help, so say so at once
+                    if (e.isNetworkError()) throw e
                     delay(1500)
                 }
             }
@@ -104,8 +117,13 @@ class AiClothingAnalyzer @Inject constructor(
     }
 
     fun loadBitmap(uri: Uri): Bitmap {
-        val dataUri = ImageCompressor.toDataUri(context, uri, maxSize = 1024, quality = 80)
-        val bytes = Base64.decode(dataUri.substringAfter("base64,"), Base64.DEFAULT)
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val bitmap = try {
+            val dataUri = ImageCompressor.toDataUri(context, uri, maxSize = 1024, quality = 80)
+            val bytes = Base64.decode(dataUri.substringAfter("base64,"), Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (e: Exception) {
+            throw UnreadablePhotoException()
+        }
+        return bitmap ?: throw UnreadablePhotoException()
     }
 }

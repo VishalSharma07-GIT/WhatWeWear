@@ -112,7 +112,8 @@ fun SelectField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "Choose",
-    dotColor: Color? = null
+    dotColor: Color? = null,
+    highlight: Boolean = false        // new: dark outline for a required, empty field
 ) {
     Column(modifier) {
         DesignLabel(label)
@@ -134,7 +135,11 @@ fun SelectField(
                         .size(18.dp)
                         .clip(CircleShape)
                         .background(dotColor)
-                        .border(1.dp, AppColors.Border, CircleShape)
+                        .border(
+                            if (highlight) 2.dp else 1.dp,
+                            if (highlight) AppColors.Ink else AppColors.Border,
+                            ControlShape
+                        )
                 )
                 Spacer(modifier = Modifier.width(10.dp))
             }

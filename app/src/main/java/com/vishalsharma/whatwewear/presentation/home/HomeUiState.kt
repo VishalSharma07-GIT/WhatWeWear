@@ -11,12 +11,13 @@ data class HomeUiState(
     val dateLine: String = "",
     val itemCount: Int = 0,
 
-    // Building (fewer than 6 items, or no top and bottom yet)
     val needsMoreTitle: String = "",
+    val hasTop: Boolean = false,
+    val hasBottom: Boolean = false,
+    val hasShoes: Boolean = false,
     val progressFilled: Int = 0,
-    val progressTotal: Int = 6,
+    val progressTotal: Int = 3,
 
-    // Ready
     val outfit: List<ClothingItem> = emptyList(),
     val outfitTitle: String = "",
     val outfitReason: String = "",

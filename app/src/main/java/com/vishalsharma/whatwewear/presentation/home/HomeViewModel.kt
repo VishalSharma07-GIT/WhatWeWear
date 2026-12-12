@@ -25,8 +25,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-
-private const val MIN_ITEMS = 6
 private const val SAVE_WAIT_MS = 5000L
 
 private val TOP_WORDS = listOf(
@@ -196,17 +194,24 @@ class HomeViewModel @Inject constructor(
         val outfit = if (wornToday) wornOutfit
         else suggestOutfit(all, day.dayOfYear + shuffle * 5, weatherNow?.tempC, season)
 
-        val ready = all.size >= MIN_ITEMS && outfit.size >= 2
+        // Outfit ideas need a top, bottoms and shoes. A dress counts as both a top and bottoms.
+        val hasTop = all.any {
+            slotOf(it).let { s -> s.equals("Tops", true) || s.equals("Dresses", true) }
+        }
+        val hasBottom = all.any {
+            slotOf(it).let { s -> s.equals("Bottoms", true) || s.equals("Dresses", true) }
+        }
+        val hasShoes = all.any { slotOf(it).equals("Shoes", true) }
+
+        val ready = hasTop && hasBottom && hasShoes && outfit.size >= 2
         if (!ready) {
-            val needed = MIN_ITEMS - all.size
             return header.copy(
                 mode = HomeMode.Building,
-                needsMoreTitle = when {
-                    needed == 1 -> "Add 1 more item to get outfit ideas"
-                    needed > 1 -> "Add $needed more items to get outfit ideas"
-                    else -> "Add a top and a bottom to get outfit ideas"
-                },
-                progressFilled = minOf(all.size, MIN_ITEMS),
+                needsMoreTitle = "Add a top, bottoms and shoes to see outfit ideas.",
+                hasTop = hasTop,
+                hasBottom = hasBottom,
+                hasShoes = hasShoes,
+                progressFilled = listOf(hasTop, hasBottom, hasShoes).count { it },
                 allItems = all.sortedByDescending { it.createdAt }
             )
         }

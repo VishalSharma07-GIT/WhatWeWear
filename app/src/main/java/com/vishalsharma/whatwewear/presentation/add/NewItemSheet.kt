@@ -1,6 +1,9 @@
 package com.vishalsharma.whatwewear.presentation.add
 
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,9 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.presentation.components.AppSheet
@@ -52,7 +57,6 @@ import com.vishalsharma.whatwewear.presentation.components.SelectField
 import com.vishalsharma.whatwewear.presentation.components.SelectableChip
 import com.vishalsharma.whatwewear.presentation.components.swatchColor
 import com.vishalsharma.whatwewear.ui.theme.AppColors
-import com.vishalsharma.whatwewear.ui.theme.AppFonts
 import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.ClothingTypes
 import com.vishalsharma.whatwewear.utils.Seasons
@@ -61,6 +65,15 @@ import com.vishalsharma.whatwewear.utils.tileTint
 
 private fun matchOption(value: String, options: List<String>): String =
     options.firstOrNull { it.equals(value.trim(), ignoreCase = true) } ?: ""
+
+// "Blue jacket" from the colour and the type. Empty when there is no type yet.
+private fun autoName(color: String, type: String): String {
+    if (type.isBlank()) return ""
+    val colorPart = if (color.isBlank() || color.equals("Other", true)) "" else color
+    return listOf(colorPart, type.lowercase()).filter { it.isNotBlank() }
+        .joinToString(" ")
+        .replaceFirstChar { it.uppercase() }
+}
 
 @Composable
 fun NewItemSheet(
@@ -72,7 +85,9 @@ fun NewItemSheet(
 ) {
     val state by viewModel.state.collectAsState()
 
+    var currentPhoto by remember(photo) { mutableStateOf(photo) }
     var name by remember { mutableStateOf("") }
+    var nameTouched by remember { mutableStateOf(false) }
     var type by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
     var color by remember { mutableStateOf("") }
@@ -85,17 +100,29 @@ fun NewItemSheet(
     var showColorPicker by remember { mutableStateOf(false) }
 
     val done = state as? AnalyzeState.Done
+    val failed = state as? AnalyzeState.Failed
     val isReading = state is AnalyzeState.Loading
-    val shownImage = done?.cleanImage ?: photo.toString()
+    val shownImage = done?.cleanImage ?: currentPhoto.toString()
     val shownModel = rememberImageModel(shownImage)
+
+    // Choosing a different photo starts again with empty fields
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            currentPhoto = uri
+            name = ""; nameTouched = false; type = ""; category = ""; color = ""
+            season = ""; brand = ""; occasion = ""
+            viewModel.analyze(uri)
+        }
+    }
 
     LaunchedEffect(photo) { viewModel.analyze(photo) }
 
-    // Fill only what the user has not already typed
+    // Fill only what the user has not already typed, and only what the AI really found
     LaunchedEffect(done?.result) {
         done?.result?.let { r ->
-            if (name.isBlank()) name = r.name
-            if (type.isBlank()) {
+            if (type.isBlank() && r.type.isNotBlank()) {
                 type = ClothingTypes.canonical(r.type) ?: r.type.replaceFirstChar { it.uppercase() }
             }
             if (category.isBlank()) {
@@ -103,10 +130,18 @@ fun NewItemSheet(
                     .ifBlank { ClothingTypes.categoryOf(r.type).orEmpty() }
             }
             if (color.isBlank()) color = matchOption(r.color, ClothingOptions.colors)
-            if (season.isBlank()) season = Seasons.join(Seasons.parse(r.season))
             if (brand.isBlank()) brand = r.brand
             if (occasion.isBlank()) occasion = matchOption(r.occasion, ClothingOptions.occasions)
+            if (season.isBlank()) season = Seasons.join(Seasons.parse(r.season))
+            if (!nameTouched && name.isBlank()) {
+                name = r.name.ifBlank { autoName(color, type) }
+            }
         }
+    }
+
+    // After a failed read, the name follows the Type and Colour the user picks
+    LaunchedEffect(type, color, failed != null) {
+        if (failed != null && !nameTouched) name = autoName(color, type)
     }
 
     AppSheet(onDismiss = onDismiss) {
@@ -153,8 +188,15 @@ fun NewItemSheet(
                         Text(text = "Filled in from photo", style = AppText.Body, color = AppColors.Ink)
                     }
 
-                    state is AnalyzeState.Failed -> Text(text = "Try again", style = AppText.Body, fontWeight = FontWeight.Medium, color = AppColors.Ink,
-                        modifier = Modifier.clickable { viewModel.analyze(photo) })
+                    failed != null && failed.reason.canRetry -> Text(
+                        text = "Try again",
+                        style = AppText.Body,
+                        fontWeight = FontWeight.Medium,
+                        color = AppColors.Ink,
+                        modifier = Modifier
+                            .clickable { viewModel.analyze(currentPhoto) }
+                            .padding(vertical = 8.dp)
+                    )
                 }
             }
 
@@ -182,17 +224,35 @@ fun NewItemSheet(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    LabeledTextField(label = "Name", value = name, onValueChange = { name = it })
+                    LabeledTextField(
+                        label = "Name",
+                        value = name,
+                        onValueChange = {
+                            name = it
+                            nameTouched = true
+                        }
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = if (state is AnalyzeState.Failed) {
-                            "We couldn't read the photo. Fill in the details."
-                        } else {
-                            "Tap any field to change it."
-                        },
-                        style = AppText.Body, color = AppColors.Muted
+                        text = failed?.reason?.message ?: "Tap any field to change it.",
+                        style = AppText.Body,
+                        color = if (failed != null) AppColors.Ink else AppColors.Muted,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
+            }
+
+            if (failed != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                FlatButton(
+                    text = "Choose a different photo",
+                    outlined = true,
+                    onClick = {
+                        photoPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -202,7 +262,8 @@ fun NewItemSheet(
                     label = "Type",
                     value = type,
                     onClick = { showTypePicker = true },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    highlight = category.isBlank() && !isReading
                 )
                 SelectField(
                     label = "Colour",
@@ -219,6 +280,25 @@ fun NewItemSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // The hint sits above the button, where people look
+            if (!isReading && category.isBlank()) {
+                Text(
+                    text = "Choose a type to continue.",
+                    style = AppText.BodyStrong,
+                    color = AppColors.Ink
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            if (saveFailed) {
+                Text(
+                    text = "Couldn't save. Check your internet and try again.",
+                    style = AppText.Body,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
             FlatButton(
                 text = "Add to wardrobe",
                 enabled = category.isNotBlank() && !isReading,
@@ -229,7 +309,7 @@ fun NewItemSheet(
                     onSave(
                         ClothingItem(
                             id = System.currentTimeMillis().toString(),
-                            name = name.ifBlank { "New piece" },
+                            name = name.ifBlank { autoName(color, type).ifBlank { "New piece" } },
                             brand = brand,
                             category = category,
                             imageUri = shownImage,
@@ -246,15 +326,6 @@ fun NewItemSheet(
                     }
                 }
             )
-
-            if (!isReading && category.isBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Choose a type to continue.", style = AppText.Body, color = AppColors.Muted)
-            }
-            if (saveFailed) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Couldn't save. Check your internet and try again.", style = AppText.Body, color = MaterialTheme.colorScheme.error)
-            }
         }
     }
 
@@ -289,7 +360,7 @@ fun NewItemSheet(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
- fun TypePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+fun TypePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     AppSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier

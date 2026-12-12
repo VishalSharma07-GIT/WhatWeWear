@@ -268,7 +268,7 @@ fun AddClothingScreen(
                     }
 
                     else -> {
-                        if (state == AnalyzeState.Failed) {
+                        if (state is AnalyzeState.Failed) {
                             Text(
                                 "We couldn't analyze the photo automatically. Please fill in the details.",
                                 color = MaterialTheme.colorScheme.error,
