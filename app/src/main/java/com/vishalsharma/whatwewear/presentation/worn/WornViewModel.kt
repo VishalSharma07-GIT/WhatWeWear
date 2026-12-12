@@ -28,6 +28,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val SAVE_WAIT_MS = 5000L
 private const val WEEKS_BACK = 12
 private const val MAX_PIECES_PER_DAY = 12
+private const val RECENT_COUNT = 5
 
 data class WornDay(
     val dateKey: String,
@@ -49,6 +50,13 @@ data class WornDetail(
     val canLog: Boolean
 )
 
+// One row of the "Recent wear" list
+data class RecentWear(
+    val dateKey: String,
+    val title: String,
+    val items: List<ClothingItem>
+)
+
 data class WornUiState(
     val isLoading: Boolean = true,
     val days: List<WornDay> = emptyList(),
@@ -56,8 +64,17 @@ data class WornUiState(
     val detail: WornDetail? = null,
     val statsLine: String = "",
     val mostWorn: List<ClothingItem> = emptyList(),
+    val recent: List<RecentWear> = emptyList(),
     val allItems: List<ClothingItem> = emptyList()
 )
+
+// "Today", "Yesterday", "Tomorrow", or "Sat 12 Dec"
+private fun dayTitle(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> "Today"
+    today.minusDays(1) -> "Yesterday"
+    today.plusDays(1) -> "Tomorrow"
+    else -> date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))
+}
 
 @HiltViewModel
 class WornViewModel @Inject constructor(
@@ -200,19 +217,28 @@ class WornViewModel @Inject constructor(
         val wornItems = log?.itemIds.orEmpty().mapNotNull { id -> items.firstOrNull { it.id == id } }
         val detail = WornDetail(
             dateKey = selectedDay.toString(),
-            title = if (selectedDay == day) "Today"
-            else selectedDay.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault())),
+            title = dayTitle(selectedDay, day),
             items = wornItems,
+            // One line only. When pieces are logged, the pictures say it already.
             message = when {
-                log != null && wornItems.isNotEmpty() -> wornItems.joinToString(", ") { it.name }
+                log != null && wornItems.isNotEmpty() -> ""
                 log != null -> "These pieces are no longer in your wardrobe."
                 selectedDay.isAfter(day) -> "Nothing planned yet."
-                selectedDay == day -> "You have not marked anything as worn today."
-                else -> "Nothing logged for this day."
+                else -> "Nothing logged yet."
             },
             canRemove = log != null,
             canLog = log == null && !selectedDay.isAfter(day) && items.isNotEmpty()
         )
+
+        val recent = wearLogs
+            .mapNotNull { entry ->
+                val date = runCatching { LocalDate.parse(entry.date) }.getOrNull() ?: return@mapNotNull null
+                val pieces = entry.itemIds.mapNotNull { id -> items.firstOrNull { it.id == id } }
+                if (pieces.isEmpty()) null else Triple(date, entry.date, pieces)
+            }
+            .sortedByDescending { it.first }
+            .take(RECENT_COUNT)
+            .map { (date, key, pieces) -> RecentWear(key, dayTitle(date, day), pieces) }
 
         val month = YearMonth.from(day)
         val monthLogs = wearLogs.filter {
@@ -235,6 +261,7 @@ class WornViewModel @Inject constructor(
             detail = detail,
             statsLine = statsLine,
             mostWorn = items.filter { it.wearCount > 0 }.sortedByDescending { it.wearCount }.take(8),
+            recent = recent,
             allItems = items.sortedByDescending { it.createdAt }
         )
     }

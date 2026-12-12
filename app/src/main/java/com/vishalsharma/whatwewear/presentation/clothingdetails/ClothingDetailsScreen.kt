@@ -20,13 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -51,12 +44,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.presentation.components.FlatButton
+import com.vishalsharma.whatwewear.presentation.components.ThinIcons
 import com.vishalsharma.whatwewear.ui.theme.AppColors
 import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.Seasons
@@ -126,7 +121,7 @@ fun ClothingDetailsScreen(
             ) {
                 IconButton(onClick = onBackClick) {
                     Icon(
-                        imageVector = Icons.Outlined.ChevronLeft,
+                        imageVector = ThinIcons.ChevronLeft,
                         contentDescription = "Back",
                         tint = AppColors.Ink,
                         modifier = Modifier.size(32.dp)
@@ -135,8 +130,8 @@ fun ClothingDetailsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onToggleFavorite) {
                         Icon(
-                            imageVector = if (clothingItem.isFavorite) Icons.Filled.Favorite
-                            else Icons.Outlined.FavoriteBorder,
+                            imageVector = if (clothingItem.isFavorite) ThinIcons.HeartFilled
+                            else ThinIcons.Heart,
                             contentDescription = if (clothingItem.isFavorite) "Remove from favourites"
                             else "Add to favourites",
                             tint = AppColors.Ink,
@@ -146,7 +141,7 @@ fun ClothingDetailsScreen(
                     Box {
                         IconButton(onClick = { showMenu = true }) {
                             Icon(
-                                imageVector = Icons.Outlined.MoreHoriz,
+                                imageVector = ThinIcons.More,
                                 contentDescription = "More",
                                 tint = AppColors.Ink,
                                 modifier = Modifier.size(28.dp)
@@ -286,7 +281,7 @@ fun ClothingDetailsScreen(
             } else {
                 FlatButton(
                     text = "Mark as worn today",
-                    icon = Icons.Outlined.Check,
+                    icon = ThinIcons.Check,
                     loading = working,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -302,13 +297,13 @@ fun ClothingDetailsScreen(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .border(1.dp, AppColors.Ink, RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(4.dp))
+                    .border(1.dp, AppColors.Ink, RoundedCornerShape(4.dp))
                     .clickable(role = Role.Button, onClick = onEditClick),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Edit,
+                    imageVector = ThinIcons.Edit,
                     contentDescription = "Edit",
                     tint = AppColors.Ink,
                     modifier = Modifier.size(22.dp)
@@ -378,9 +373,20 @@ private fun StatCell(
     startPadding: Dp = 0.dp
 ) {
     Column(modifier = modifier.padding(start = startPadding)) {
-        Text(text = value, style = AppText.Stat, color = AppColors.Ink, maxLines = 1)
-
-        Text(text = label, style = AppText.Body, color = AppColors.Muted)
+        Text(
+            text = value,
+            style = AppText.Stat,
+            color = AppColors.Ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = label,
+            style = AppText.Body,
+            color = AppColors.Muted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

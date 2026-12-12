@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -34,16 +32,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vishalsharma.whatwewear.ui.theme.AppColors
-import com.vishalsharma.whatwewear.ui.theme.AppFonts
-import com.vishalsharma.whatwewear.utils.Seasons
 import com.vishalsharma.whatwewear.ui.theme.AppText
+import com.vishalsharma.whatwewear.utils.Seasons
 
-private val ControlShape = RoundedCornerShape(6.dp)
+// Fields, chips and buttons all use 4dp corners
+private val ControlShape = RoundedCornerShape(4.dp)
 
 @Composable
 fun DesignLabel(text: String) {
@@ -84,7 +82,7 @@ fun FlatButton(
                     ControlShape
                 ) else Modifier
             )
-            .clickable(enabled = enabled && !loading, onClick = onClick),
+            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -113,7 +111,7 @@ fun SelectField(
     modifier: Modifier = Modifier,
     placeholder: String = "Choose",
     dotColor: Color? = null,
-    highlight: Boolean = false        // new: dark outline for a required, empty field
+    highlight: Boolean = false        // dark outline for a required, empty field
 ) {
     Column(modifier) {
         DesignLabel(label)
@@ -121,11 +119,15 @@ fun SelectField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp)
+                .height(48.dp)
                 .clip(ControlShape)
                 .background(AppColors.Field)
-                .border(1.dp, AppColors.Border, ControlShape)
-                .clickable(onClick = onClick)
+                .border(
+                    if (highlight) 2.dp else 1.dp,
+                    if (highlight) AppColors.Ink else AppColors.Border,
+                    ControlShape
+                )
+                .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -135,11 +137,7 @@ fun SelectField(
                         .size(18.dp)
                         .clip(CircleShape)
                         .background(dotColor)
-                        .border(
-                            if (highlight) 2.dp else 1.dp,
-                            if (highlight) AppColors.Ink else AppColors.Border,
-                            ControlShape
-                        )
+                        .border(1.dp, AppColors.Border, CircleShape)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
             }
@@ -150,7 +148,7 @@ fun SelectField(
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
-            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = AppColors.Muted)
+            Icon(ThinIcons.ChevronRight, contentDescription = null, tint = AppColors.Muted)
         }
     }
 }
@@ -169,7 +167,7 @@ fun LabeledTextField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp)
+                .height(48.dp)
                 .clip(ControlShape)
                 .background(AppColors.Field)
                 .border(1.dp, AppColors.Border, ControlShape)
@@ -183,11 +181,7 @@ fun LabeledTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = TextStyle(
-                    fontFamily = AppFonts.Sans,
-                    fontSize = 16.sp,
-                    color = AppColors.Ink
-                ),
+                textStyle = AppText.BodyLarge.copy(color = AppColors.Ink),
                 cursorBrush = SolidColor(AppColors.Ink),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -197,14 +191,14 @@ fun LabeledTextField(
 
 @Composable
 fun SelectableChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(5.dp)
     Box(
         modifier = Modifier
-            .height(34.dp)
-            .clip(shape)
+            .height(40.dp)
+            .clip(ControlShape)
             .background(if (selected) AppColors.Ink else Color.Transparent)
-            .border(1.dp, if (selected) AppColors.Ink else AppColors.Border, shape)
-            .clickable(onClick = onClick)
+            .border(1.dp, if (selected) AppColors.Ink else AppColors.Border, ControlShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.selected = selected }
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -243,7 +237,7 @@ fun SeasonSelector(value: String, modifier: Modifier = Modifier, onChange: (Stri
     }
 }
 
-// The bottom sheet frame from your design: small corners and a thin handle
+// The bottom sheet frame from your design: 12dp top corners and a thin handle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -251,7 +245,7 @@ fun AppSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit)
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = AppColors.Background,
-        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
         dragHandle = {
             Box(
                 modifier = Modifier

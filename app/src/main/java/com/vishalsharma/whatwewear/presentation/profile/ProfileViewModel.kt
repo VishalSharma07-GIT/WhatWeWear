@@ -9,12 +9,18 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.GoogleAuthProvider
+import com.vishalsharma.whatwewear.data.mapper.toDomain
 import com.vishalsharma.whatwewear.data.repository.WardrobeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -22,6 +28,13 @@ data class DeleteState(
     val isWorking: Boolean = false,
     val error: String? = null,
     val done: Boolean = false
+)
+
+// The small numbers on the Profile tab
+data class ProfileStats(
+    val items: Int = 0,
+    val daysWorn: Int = 0,
+    val mostWorn: String = ""
 )
 
 @HiltViewModel
@@ -45,6 +58,21 @@ class ProfileViewModel @Inject constructor(
     val usesPassword: Boolean
         get() = auth.currentUser?.providerData
             ?.any { it.providerId == EmailAuthProvider.PROVIDER_ID } == true
+
+    val stats: StateFlow<ProfileStats> = combine(
+        wardrobeRepository.observeClothing()
+            .map { list -> list.map { it.toDomain() } }
+            .catch { emit(emptyList()) },
+        wardrobeRepository.observeWearLog()
+            .catch { emit(emptyList()) }
+    ) { items, logs ->
+        ProfileStats(
+            items = items.size,
+            daysWorn = logs.size,
+            mostWorn = items.filter { it.wearCount > 0 }
+                .maxByOrNull { it.wearCount }?.name.orEmpty()
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileStats())
 
     private val _deleteState = MutableStateFlow(DeleteState())
     val deleteState: StateFlow<DeleteState> = _deleteState.asStateFlow()
