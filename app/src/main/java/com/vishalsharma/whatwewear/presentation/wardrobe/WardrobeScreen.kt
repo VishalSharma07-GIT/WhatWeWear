@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,26 +39,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.vishalsharma.whatwewear.domain.model.ClothingItem
-import com.vishalsharma.whatwewear.presentation.components.ClothingOptions
-import com.vishalsharma.whatwewear.presentation.wardrobe.components.ClothingCard
-import com.vishalsharma.whatwewear.presentation.wardrobe.components.EmptyWardrobeState
-import com.vishalsharma.whatwewear.presentation.wardrobe.components.WardrobeFilterSheet
-import com.vishalsharma.whatwewear.presentation.wardrobe.components.WardrobeSearchDialog
-import com.vishalsharma.whatwewear.ui.theme.AppColors
-import com.vishalsharma.whatwewear.ui.theme.AppText
-import com.vishalsharma.whatwewear.utils.hasSeason
-import com.vishalsharma.whatwewear.utils.isNotWornLately
-import com.vishalsharma.whatwewear.utils.rememberImageModel
-import com.vishalsharma.whatwewear.utils.tileColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.vishalsharma.whatwewear.domain.model.ClothingItem
+import com.vishalsharma.whatwewear.presentation.wardrobe.components.CategoryIcon
+import com.vishalsharma.whatwewear.presentation.wardrobe.components.ClothingCard
+import com.vishalsharma.whatwewear.presentation.wardrobe.components.EmptyWardrobeState
+import com.vishalsharma.whatwewear.presentation.wardrobe.components.WardrobeCategories
+import com.vishalsharma.whatwewear.presentation.wardrobe.components.WardrobeFilterSheet
+import com.vishalsharma.whatwewear.presentation.wardrobe.components.WardrobeSearchDialog
+import com.vishalsharma.whatwewear.presentation.wardrobe.components.categoryTint
+import com.vishalsharma.whatwewear.ui.theme.AppColors
+import com.vishalsharma.whatwewear.ui.theme.AppText
+import com.vishalsharma.whatwewear.utils.hasSeason
+import com.vishalsharma.whatwewear.utils.isNotWornLately
 
 @Composable
 fun WardrobeScreen(
@@ -78,11 +75,8 @@ fun WardrobeScreen(
     var showFilter by rememberSaveable { mutableStateOf(false) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
 
-    // Tabs: only categories you own, each showing a photo of your newest piece in it
-    val tabs = ClothingOptions.categories.filter { name ->
-        clothingItems.any { it.category.equals(name, ignoreCase = true) }
-    }
-    val activeCategory = if (category == "All" || category in tabs) category else "All"
+    // The tabs are always the same, even for a category you have nothing in yet
+    val activeCategory = if (category == "All" || category in WardrobeCategories) category else "All"
 
     val now = System.currentTimeMillis()
     val filtered = clothingItems.filter { item ->
@@ -93,8 +87,12 @@ fun WardrobeScreen(
                 (!favouritesOnly || item.isFavorite)
     }
 
-    val filterActive = activeCategory != "All" || color.isNotBlank() ||
-            season.isNotBlank() || notWorn || favouritesOnly
+    val otherFiltersActive = color.isNotBlank() || season.isNotBlank() || notWorn || favouritesOnly
+    val filterActive = activeCategory != "All" || otherFiltersActive
+
+    fun clearFilters() {
+        category = "All"; color = ""; season = ""; notWorn = false; favouritesOnly = false
+    }
 
     Column(
         modifier = Modifier
@@ -167,25 +165,22 @@ fun WardrobeScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         if (clothingItems.isNotEmpty()) {
-            LazyRow(contentPadding = PaddingValues(horizontal = 14.dp)) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 item {
                     CategoryTab(
                         label = "All",
-                        photo = null,
                         selected = activeCategory == "All",
                         onClick = { category = "All" }
                     )
                 }
-                items(tabs) { name ->
-                    val sample = clothingItems.firstOrNull {
-                        it.category.equals(name, ignoreCase = true) && !it.imageUri.isNullOrBlank()
-                    }
+                items(WardrobeCategories) { name ->
                     CategoryTab(
                         label = name,
-                        photo = sample?.imageUri,
                         selected = activeCategory == name,
-                        onClick = { category = name },
-                        tile = sample?.tileColor() ?: AppColors.Surface
+                        onClick = { category = name }
                     )
                 }
             }
@@ -207,23 +202,49 @@ fun WardrobeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(text = "Couldn't load your wardrobe.", style = AppText.Body, color = AppColors.Muted)
-
-                TextButton(onClick = onRetry) { Text("Try again", color = AppColors.Ink) }
+                TextButton(onClick = onRetry) {
+                    Text("Try again", style = AppText.Button, color = AppColors.Ink)
+                }
             }
 
             clothingItems.isEmpty() -> EmptyWardrobeState(onAddClothingClick = onAddClothingClick)
 
+            // A type you have nothing in yet
+            filtered.isEmpty() && activeCategory != "All" && !otherFiltersActive -> Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 40.dp, start = 20.dp, end = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Nothing in ${activeCategory.lowercase()} yet",
+                    style = AppText.Section,
+                    color = AppColors.Ink
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(text = "Add a piece and it will show up here.", style = AppText.Body, color = AppColors.Muted)
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = onAddClothingClick) {
+                    Text("Add an item", style = AppText.Button, color = AppColors.Ink)
+                }
+                TextButton(onClick = { category = "All" }) {
+                    Text("Show all", style = AppText.Button, color = AppColors.Muted)
+                }
+            }
+
             filtered.isEmpty() -> Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 40.dp),
+                    .padding(top = 40.dp, start = 20.dp, end = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = "No items match these filters.", style = AppText.Body, color = AppColors.Muted)
-
-                TextButton(onClick = {
-                    category = "All"; color = ""; season = ""; notWorn = false; favouritesOnly = false
-                }) { Text("Reset filters", color = AppColors.Ink) }
+                Text(text = "No matches", style = AppText.Section, color = AppColors.Ink)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(text = "No items fit these filters.", style = AppText.Body, color = AppColors.Muted)
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = { clearFilters() }) {
+                    Text("Clear filters", style = AppText.Button, color = AppColors.Ink)
+                }
             }
 
             else -> LazyVerticalGrid(
@@ -253,9 +274,7 @@ fun WardrobeScreen(
             onSeason = { season = it },
             onNotWorn = { notWorn = it },
             onFavourites = { favouritesOnly = it },
-            onReset = {
-                category = "All"; color = ""; season = ""; notWorn = false; favouritesOnly = false
-            },
+            onReset = { clearFilters() },
             onDismiss = { showFilter = false }
         )
     }
@@ -272,17 +291,16 @@ fun WardrobeScreen(
     }
 }
 
+// A flat icon on the category's own tint, with a line under the chosen one
 @Composable
 private fun CategoryTab(
     label: String,
-    photo: String?,
     selected: Boolean,
-    onClick: () -> Unit,
-    tile: Color = AppColors.Surface
+    onClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
-            .width(76.dp)
+            .width(if (label.length > 9) 74.dp else 62.dp)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally
@@ -290,31 +308,21 @@ private fun CategoryTab(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .background(tile),
+                .clip(RoundedCornerShape(4.dp))
+                .background(categoryTint(label)),
             contentAlignment = Alignment.Center
         ) {
-            if (photo != null) {
-                AsyncImage(
-                    model = rememberImageModel(photo),
-                    contentDescription = label,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(4.dp)
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Outlined.Checkroom,
-                    contentDescription = label,
-                    tint = AppColors.Ink
-                )
-            }
+            CategoryIcon(
+                category = label,
+                tint = AppColors.Ink,
+                modifier = Modifier.size(24.dp)
+            )
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = label,
-            style = AppText.Body,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            style = AppText.Label,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) AppColors.Ink else AppColors.Muted,
             maxLines = 1
         )

@@ -47,14 +47,17 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.presentation.components.FlatButton
 import com.vishalsharma.whatwewear.ui.theme.AppColors
-import com.vishalsharma.whatwewear.ui.theme.AppFonts
 import com.vishalsharma.whatwewear.ui.theme.AppText
 import com.vishalsharma.whatwewear.utils.Seasons
 import com.vishalsharma.whatwewear.utils.rememberImageModel
@@ -65,8 +68,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun ClothingDetailsScreen(
@@ -98,9 +99,10 @@ fun ClothingDetailsScreen(
         }
     }
 
+    // Two rows. The type is in the line under the name, so it is not repeated here.
     val detailRows = listOf(
         "Colour" to clothingItem.color,
-        "Type" to clothingItem.type
+        "Category" to categoryLabel(clothingItem.category)
     ).filter { it.second.isNotBlank() }
 
     Column(
@@ -113,11 +115,64 @@ fun ClothingDetailsScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
         ) {
+            // Top bar: back on the left, heart and more on the right
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronLeft,
+                        contentDescription = "Back",
+                        tint = AppColors.Ink,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onToggleFavorite) {
+                        Icon(
+                            imageVector = if (clothingItem.isFavorite) Icons.Filled.Favorite
+                            else Icons.Outlined.FavoriteBorder,
+                            contentDescription = if (clothingItem.isFavorite) "Remove from favourites"
+                            else "Add to favourites",
+                            tint = AppColors.Ink,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.MoreHoriz,
+                                contentDescription = "More",
+                                tint = AppColors.Ink,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Delete", style = AppText.BodyLarge, color = AppColors.Danger) },
+                                onClick = {
+                                    showMenu = false
+                                    showDeleteDialog = true
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
             // Photo on a tile of the piece's own colour
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(360.dp)
+                    .height(340.dp)
                     .background(clothingItem.tileColor())
             ) {
                 AsyncImage(
@@ -126,60 +181,8 @@ fun ClothingDetailsScreen(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 40.dp, end = 40.dp, top = 72.dp, bottom = 32.dp)
+                        .padding(horizontal = 40.dp, vertical = 32.dp)
                 )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.Outlined.ChevronLeft,
-                            contentDescription = "Back",
-                            tint = AppColors.Ink,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onToggleFavorite) {
-                            Icon(
-                                imageVector = if (clothingItem.isFavorite) Icons.Filled.Favorite
-                                else Icons.Outlined.FavoriteBorder,
-                                contentDescription = if (clothingItem.isFavorite) "Remove from favourites"
-                                else "Add to favourites",
-                                tint = AppColors.Ink,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                        Box {
-                            IconButton(onClick = { showMenu = true }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.MoreHoriz,
-                                    contentDescription = "More",
-                                    tint = AppColors.Ink,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showMenu,
-                                onDismissRequest = { showMenu = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Delete", color = AppColors.Danger) },
-                                    onClick = {
-                                        showMenu = false
-                                        showDeleteDialog = true
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
             }
 
             // Name and subline
@@ -191,7 +194,7 @@ fun ClothingDetailsScreen(
                     color = AppColors.Ink
                 )
                 val subline = listOf(
-                    categoryLabel(clothingItem.category),
+                    clothingItem.type.ifBlank { categoryLabel(clothingItem.category) },
                     Seasons.pretty(clothingItem.season)
                 ).filter { it.isNotBlank() }.joinToString(" · ")
                 if (subline.isNotBlank()) {
@@ -301,7 +304,7 @@ fun ClothingDetailsScreen(
                     .size(48.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .border(1.dp, AppColors.Ink, RoundedCornerShape(6.dp))
-                    .clickable(onClick = onEditClick),
+                    .clickable(role = Role.Button, onClick = onEditClick),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -318,19 +321,24 @@ fun ClothingDetailsScreen(
         AlertDialog(
             onDismissRequest = { showUnmarkDialog = false },
             containerColor = AppColors.Background,
-            title = { Text("Unmark as worn today?") },
-            text = { Text("This takes ${clothingItem.name} out of today's outfit and counts one fewer wear.") },
+            title = { Text("Unmark as worn today?", style = AppText.Headline, color = AppColors.Ink) },
+            text = {
+                Text(
+                    "This takes ${clothingItem.name} out of today's outfit and counts one fewer wear.",
+                    style = AppText.Body, color = AppColors.Muted
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     showUnmarkDialog = false
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     working = true
                     onUnmarkWorn(::finished)
-                }) { Text("Yes, unmark", color = AppColors.Danger, fontWeight = FontWeight.Bold) }
+                }) { Text("Yes, unmark", style = AppText.Button, color = AppColors.Danger) }
             },
             dismissButton = {
                 TextButton(onClick = { showUnmarkDialog = false }) {
-                    Text("Cancel", color = AppColors.Ink)
+                    Text("Cancel", style = AppText.Button, color = AppColors.Ink)
                 }
             }
         )
@@ -340,17 +348,22 @@ fun ClothingDetailsScreen(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             containerColor = AppColors.Background,
-            title = { Text("Delete this item?") },
-            text = { Text("\"${clothingItem.name}\" will be removed from your wardrobe.") },
+            title = { Text("Delete '${clothingItem.name}'?", style = AppText.Headline, color = AppColors.Ink) },
+            text = {
+                Text(
+                    "It will be removed from your wardrobe. This can't be undone.",
+                    style = AppText.Body, color = AppColors.Muted
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteDialog = false
                     onDeleteClick()
-                }) { Text("Delete", color = AppColors.Danger, fontWeight = FontWeight.Bold) }
+                }) { Text("Delete item", style = AppText.Button, color = AppColors.Danger) }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel", color = AppColors.Ink)
+                    Text("Cancel", style = AppText.Button, color = AppColors.Ink)
                 }
             }
         )
@@ -362,7 +375,7 @@ private fun StatCell(
     value: String,
     label: String,
     modifier: Modifier = Modifier,
-    startPadding: androidx.compose.ui.unit.Dp = 0.dp
+    startPadding: Dp = 0.dp
 ) {
     Column(modifier = modifier.padding(start = startPadding)) {
         Text(text = value, style = AppText.Stat, color = AppColors.Ink, maxLines = 1)

@@ -9,6 +9,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,8 +30,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -48,13 +51,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -73,10 +85,9 @@ import com.vishalsharma.whatwewear.utils.rememberImageModel
 import com.vishalsharma.whatwewear.utils.tileColor
 import com.vishalsharma.whatwewear.utils.typeAndColor
 import kotlinx.coroutines.awaitCancellation
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
 
+// The dashed line round the "Add item" tile
+private val DashedOutline = Color(0xFFA7A398)
 
 @Composable
 fun HomeScreen(
@@ -147,7 +158,9 @@ fun HomeScreen(
             text = state.greeting,
             style = AppText.Display,
             color = AppColors.Ink,
-            modifier = Modifier.padding(horizontal = 20.dp)
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .semantics { heading() }
         )
         Text(
             text = state.dateLine,
@@ -212,18 +225,23 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { confirmUnmark = false },
             containerColor = AppColors.Background,
-            title = { Text("Unmark as worn today?") },
-            text = { Text("This removes today's outfit and counts one fewer wear for each piece.") },
+            title = { Text("Unmark as worn today?", style = AppText.Headline, color = AppColors.Ink) },
+            text = {
+                Text(
+                    "This removes today's outfit and counts one fewer wear for each piece.",
+                    style = AppText.Body, color = AppColors.Muted
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmUnmark = false
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     viewModel.unwearToday(::saveResult)
-                }) { Text("Yes, unmark", color = AppColors.Danger, fontWeight = FontWeight.Bold) }
+                }) { Text("Yes, unmark", style = AppText.Button, color = AppColors.Danger) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmUnmark = false }) {
-                    Text("Cancel", color = AppColors.Ink)
+                    Text("Cancel", style = AppText.Button, color = AppColors.Ink)
                 }
             }
         )
@@ -248,7 +266,12 @@ private fun ReadyContent(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = "Today", style = AppText.Section, color = AppColors.Ink)
+        Text(
+            text = "Today",
+            style = AppText.Section,
+            color = AppColors.Ink,
+            modifier = Modifier.semantics { heading() }
+        )
         Text(
             text = if (state.wornToday) "Worn today" else "Suggested",
             style = AppText.Body,
@@ -379,29 +402,37 @@ private fun HeroSlot(item: ClothingItem?, modifier: Modifier, onClick: (String) 
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clickable { onClick(item.id) }
+                    .clickable(role = Role.Button) { onClick(item.id) }
             )
         }
     }
 }
 
-// A title with an arrow, and a row of tiles that scrolls sideways
+// A title with an arrow, and a row of tiles that scrolls sideways.
+// When onAddClick is given, the row ends with a dashed "Add item" tile.
 @Composable
 private fun ItemRow(
     title: String,
     items: List<ClothingItem>,
     onHeaderClick: () -> Unit,
-    onItemClick: (String) -> Unit
+    onItemClick: (String) -> Unit,
+    onAddClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onHeaderClick)
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onHeaderClick)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = title, style = AppText.Section, color = AppColors.Ink)
+        Text(
+            text = title,
+            style = AppText.Section,
+            color = AppColors.Ink,
+            modifier = Modifier.semantics { heading() }
+        )
         Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = AppColors.Ink)
     }
 
@@ -414,6 +445,11 @@ private fun ItemRow(
         items(items, key = { it.id }) { item ->
             ItemTile(item = item, onClick = { onItemClick(item.id) })
         }
+        if (onAddClick != null) {
+            item(key = "add_item_tile") {
+                AddItemTile(onClick = onAddClick)
+            }
+        }
     }
 }
 
@@ -423,7 +459,12 @@ private fun ItemTile(item: ClothingItem, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .width(width)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = listOf(item.name, item.typeAndColor())
+                    .filter { it.isNotBlank() }
+                    .joinToString(", ")
+            }
     ) {
         Box(
             modifier = Modifier
@@ -435,7 +476,7 @@ private fun ItemTile(item: ClothingItem, onClick: () -> Unit) {
             if (!item.imageUri.isNullOrBlank()) {
                 AsyncImage(
                     model = rememberImageModel(item.imageUri),
-                    contentDescription = item.name,
+                    contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -458,6 +499,40 @@ private fun ItemTile(item: ClothingItem, onClick: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+// 132 x 160 tile, dashed outline, a plus and "Add item". Opens the Add an item sheet.
+@Composable
+private fun AddItemTile(onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(132.dp)
+            .height(160.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .drawBehind {
+                drawRoundRect(
+                    color = DashedOutline,
+                    cornerRadius = CornerRadius(4.dp.toPx()),
+                    style = Stroke(
+                        width = 1.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(
+                            floatArrayOf(8.dp.toPx(), 6.dp.toPx())
+                        )
+                    )
+                )
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Add,
+            contentDescription = null,
+            tint = AppColors.Ink,
+            modifier = Modifier.size(28.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(text = "Add item", style = AppText.BodyStrong, color = AppColors.Ink)
     }
 }
 
@@ -484,7 +559,11 @@ private fun BuildingContent(
             Text(text = state.needsMoreTitle, style = AppText.Title, color = AppColors.Ink)
             Spacer(modifier = Modifier.height(14.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "${state.progressFilled} of ${state.progressTotal} added"
+                    },
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 repeat(state.progressTotal) { index ->
@@ -508,7 +587,12 @@ private fun BuildingContent(
                     "Bottoms" to state.hasBottom,
                     "Shoes" to state.hasShoes
                 ).forEach { (label, done) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.semantics(mergeDescendants = true) {
+                            contentDescription = if (done) "$label, added" else "$label, still needed"
+                        },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Box(
                             modifier = Modifier
                                 .size(16.dp)
@@ -552,7 +636,8 @@ private fun BuildingContent(
         title = "Your items",
         items = state.allItems,
         onHeaderClick = onWardrobeClick,
-        onItemClick = onClothingClick
+        onItemClick = onClothingClick,
+        onAddClick = onAddItem
     )
 }
 
