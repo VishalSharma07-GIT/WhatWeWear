@@ -9,6 +9,7 @@ import com.vishalsharma.whatwewear.data.mapper.toDomain
 import com.vishalsharma.whatwewear.data.mapper.toDto
 import com.vishalsharma.whatwewear.data.remote.model.WearLogDto
 import com.vishalsharma.whatwewear.data.repository.WardrobeRepository
+import com.vishalsharma.whatwewear.data.usage.UsageRepository
 import com.vishalsharma.whatwewear.domain.model.ClothingItem
 import com.vishalsharma.whatwewear.utils.ImageCompressor
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +32,7 @@ private const val MAX_PIECES_PER_DAY = 12
 @HiltViewModel
 class WardrobeViewModel @Inject constructor(
     private val wardrobeRepository: WardrobeRepository,
+    private val usageRepository: UsageRepository,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -85,17 +87,31 @@ class WardrobeViewModel @Inject constructor(
         observeClothing()
     }
 
-    // A local phone photo is shrunk and stored as text inside the item
+    // A local phone photo is shrunk and stored as text inside the item.
+    // A saved photo may not be longer than ImageCompressor.MAX_STORED_CHARS.
     private suspend fun resolveImageUrl(item: ClothingItem): String {
         val uri = item.imageUri.orEmpty()
         return if (uri.startsWith("content://") || uri.startsWith("file://")) {
-            withContext(Dispatchers.IO) { ImageCompressor.toDataUri(context, Uri.parse(uri)) }
+            withContext(Dispatchers.IO) {
+                ImageCompressor.toDataUri(
+                    context,
+                    Uri.parse(uri),
+                    maxChars = ImageCompressor.MAX_STORED_CHARS
+                )
+            }
         } else uri
     }
 
     fun addClothing(item: ClothingItem, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
             try {
+                // The add screen already checks this. This is the last safety check.
+                if (usageRepository.view().addsLeftWeek <= 0) {
+                    Log.w("WardrobeFirebase", "Weekly add limit reached, item not saved")
+                    onResult(false)
+                    return@launch
+                }
+
                 val imageUrl = resolveImageUrl(item)
                 // Offline, Firestore only answers once the server is reachable.
                 // After a few seconds we treat the save as done: it is stored on the phone and syncs later.
@@ -106,6 +122,7 @@ class WardrobeViewModel @Inject constructor(
                 if (answered == null) {
                     Log.w("WardrobeFirebase", "No server answer yet (offline?). Saved on the phone, will sync.")
                 }
+                usageRepository.recordAdd()
                 onResult(true)
             } catch (e: Exception) {
                 Log.e("WardrobeFirebase", "Failed to save clothing", e)

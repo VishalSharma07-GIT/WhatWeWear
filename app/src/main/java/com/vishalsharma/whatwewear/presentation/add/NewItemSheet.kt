@@ -84,6 +84,7 @@ fun NewItemSheet(
     onSave: (ClothingItem, (Boolean) -> Unit) -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    val usage by viewModel.usage.collectAsState()
 
     var currentPhoto by remember(photo) { mutableStateOf(photo) }
     var name by remember { mutableStateOf("") }
@@ -102,7 +103,10 @@ fun NewItemSheet(
     val done = state as? AnalyzeState.Done
     val failed = state as? AnalyzeState.Failed
     val isReading = state is AnalyzeState.Loading
-    val shownImage = done?.cleanImage ?: currentPhoto.toString()
+    // The weekly add limit or the wardrobe limit: nothing can be saved
+    val blocked = failed?.reason?.blocksSaving == true
+    // Even when the AI could not read the photo, the cut-out picture is still used
+    val shownImage = done?.cleanImage ?: failed?.cleanImage ?: currentPhoto.toString()
     val shownModel = rememberImageModel(shownImage)
 
     // Choosing a different photo starts again with empty fields
@@ -202,130 +206,160 @@ fun NewItemSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Photo and name
-            Row {
-                Box(
-                    modifier = Modifier
-                        .width(96.dp)
-                        .height(120.dp)
-                        .background(
-                            if (shownImage.startsWith("data:image/webp")) tileTint(color) else AppColors.Surface
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AsyncImage(
-                        model = shownModel,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(8.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    LabeledTextField(
-                        label = "Name",
-                        value = name,
-                        onValueChange = {
-                            name = it
-                            nameTouched = true
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = failed?.reason?.message ?: "Tap any field to change it.",
-                        style = AppText.Body,
-                        color = if (failed != null) AppColors.Ink else AppColors.Muted,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
-                }
-            }
-
-            if (failed != null) {
-                Spacer(modifier = Modifier.height(14.dp))
-                FlatButton(
-                    text = "Choose a different photo",
-                    outlined = true,
-                    onClick = {
-                        photoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SelectField(
-                    label = "Type",
-                    value = type,
-                    onClick = { showTypePicker = true },
-                    modifier = Modifier.weight(1f),
-                    highlight = category.isBlank() && !isReading
-                )
-                SelectField(
-                    label = "Colour",
-                    value = color,
-                    onClick = { showColorPicker = true },
-                    modifier = Modifier.weight(1f),
-                    dotColor = if (color.isNotBlank()) swatchColor(color) else null
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            SeasonSelector(value = season) { season = it }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // The hint sits above the button, where people look
-            if (!isReading && category.isBlank()) {
+            if (blocked) {
+                // Nothing can be added right now: say why, and close
                 Text(
-                    text = "Choose a type to continue.",
-                    style = AppText.BodyStrong,
-                    color = AppColors.Ink
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            if (saveFailed) {
-                Text(
-                    text = "Couldn't save. Check your internet and try again.",
-                    style = AppText.Body,
-                    color = MaterialTheme.colorScheme.error,
+                    text = failed?.detail ?: failed?.reason?.message.orEmpty(),
+                    style = AppText.BodyLarge,
+                    color = AppColors.Ink,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            FlatButton(
-                text = "Add to wardrobe",
-                enabled = category.isNotBlank() && !isReading,
-                loading = isSaving,
-                onClick = {
-                    isSaving = true
-                    saveFailed = false
-                    onSave(
-                        ClothingItem(
-                            id = System.currentTimeMillis().toString(),
-                            name = name.ifBlank { autoName(color, type).ifBlank { "New piece" } },
-                            brand = brand,
-                            category = category,
-                            imageUri = shownImage,
-                            color = color,
-                            season = season,
-                            occasion = occasion,
-                            type = type
+                Spacer(modifier = Modifier.height(20.dp))
+                FlatButton(text = "Got it", onClick = onDismiss)
+            } else {
+                // Photo and name
+                Row {
+                    Box(
+                        modifier = Modifier
+                            .width(96.dp)
+                            .height(120.dp)
+                            .background(
+                                if (shownImage.startsWith("data:image/webp")) tileTint(color) else AppColors.Surface
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AsyncImage(
+                            model = shownModel,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(8.dp)
                         )
-                    ) { success ->
-                        if (!success) {
-                            isSaving = false
-                            saveFailed = true
-                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        LabeledTextField(
+                            label = "Name",
+                            value = name,
+                            onValueChange = {
+                                name = it
+                                nameTouched = true
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = failed?.detail ?: failed?.reason?.message ?: "Tap any field to change it.",
+                            style = AppText.Body,
+                            color = if (failed != null) AppColors.Ink else AppColors.Muted,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
                     }
                 }
-            )
+
+                // What the person has left to use
+                usage?.let { u ->
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Smart reads left: ${u.aiLeft} today · ${u.aiLeftWeek} this week",
+                        style = AppText.Caption,
+                        color = AppColors.Muted
+                    )
+                    if (u.addsLeftWeek in 1..5) {
+                        Text(
+                            text = if (u.addsLeftWeek == 1) "You can add 1 more item this week."
+                            else "You can add ${u.addsLeftWeek} more items this week.",
+                            style = AppText.Caption,
+                            color = AppColors.Muted
+                        )
+                    }
+                }
+
+                if (failed != null) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    FlatButton(
+                        text = "Choose a different photo",
+                        outlined = true,
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SelectField(
+                        label = "Type",
+                        value = type,
+                        onClick = { showTypePicker = true },
+                        modifier = Modifier.weight(1f),
+                        highlight = category.isBlank() && !isReading
+                    )
+                    SelectField(
+                        label = "Colour",
+                        value = color,
+                        onClick = { showColorPicker = true },
+                        modifier = Modifier.weight(1f),
+                        dotColor = if (color.isNotBlank()) swatchColor(color) else null
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                SeasonSelector(value = season) { season = it }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // The hint sits above the button, where people look
+                if (!isReading && category.isBlank()) {
+                    Text(
+                        text = "Choose a type to continue.",
+                        style = AppText.BodyStrong,
+                        color = AppColors.Ink
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                if (saveFailed) {
+                    Text(
+                        text = "Couldn't save. Check your internet and try again.",
+                        style = AppText.Body,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                FlatButton(
+                    text = "Add to wardrobe",
+                    enabled = category.isNotBlank() && !isReading,
+                    loading = isSaving,
+                    onClick = {
+                        isSaving = true
+                        saveFailed = false
+                        onSave(
+                            ClothingItem(
+                                id = System.currentTimeMillis().toString(),
+                                name = name.ifBlank { autoName(color, type).ifBlank { "New piece" } },
+                                brand = brand,
+                                category = category,
+                                imageUri = shownImage,
+                                color = color,
+                                season = season,
+                                occasion = occasion,
+                                type = type
+                            )
+                        ) { success ->
+                            if (!success) {
+                                isSaving = false
+                                saveFailed = true
+                            }
+                        }
+                    }
+                )
+            }
         }
     }
 

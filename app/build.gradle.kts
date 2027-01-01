@@ -16,6 +16,7 @@ android {
         applicationId = "com.vishalsharma.whatwewear"
         minSdk = 26
         targetSdk = 36
+        // Every upload to Google Play needs a higher versionCode than the one before
         versionCode = 1
         versionName = "1.0"
 
@@ -24,7 +25,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Makes the app smaller and harder to copy. The rules are in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -51,12 +54,13 @@ hilt {
 }
 
 dependencies {
+    implementation(libs.firebase.config)
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.firebase.appcheck.playintegrity)
-    debugImplementation(libs.firebase.appcheck.debug )
+    debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.firebase.ai)
     implementation(libs.coil.compose)
 

@@ -11,6 +11,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.vishalsharma.whatwewear.data.mapper.toDomain
 import com.vishalsharma.whatwewear.data.repository.WardrobeRepository
+import com.vishalsharma.whatwewear.data.usage.UsageRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +41,8 @@ data class ProfileStats(
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val auth: FirebaseAuth,
-    private val wardrobeRepository: WardrobeRepository
+    private val wardrobeRepository: WardrobeRepository,
+    private val usageRepository: UsageRepository
 ) : ViewModel() {
 
     val email: String get() = auth.currentUser?.email.orEmpty()
@@ -103,6 +105,8 @@ class ProfileViewModel @Inject constructor(
                 val user = auth.currentUser ?: throw IllegalStateException("Not signed in")
                 user.reauthenticate(credential).await()
                 wardrobeRepository.deleteAllUserData()
+                // The usage counters are part of the person's data too
+                usageRepository.deleteUsage()
                 user.delete().await()
                 _deleteState.value = DeleteState(done = true)
             } catch (e: FirebaseAuthInvalidCredentialsException) {

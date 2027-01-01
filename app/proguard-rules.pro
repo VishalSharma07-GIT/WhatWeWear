@@ -1,21 +1,12 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Keep line numbers so crash reports (Crashlytics, Play Console) are readable
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Firestore turns documents into these classes by matching field names.
+# If R8 renames the fields, saving and loading items breaks in the release build.
+-keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses
+-keep class com.vishalsharma.whatwewear.data.remote.model.** { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Firebase, ML Kit, Hilt, Coil, Credential Manager and Compose bring their own rules.
+# If the release build reports "Missing class ..." from R8, paste the message to me
+# and we add a -dontwarn line here.

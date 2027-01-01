@@ -14,6 +14,7 @@ import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.vishalsharma.whatwewear.utils.ImageCompressor
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -40,6 +41,14 @@ class UnreadablePhotoException : Exception("Could not open the photo")
 
 fun Throwable.isNetworkError(): Boolean = generateSequence(this) { it.cause }.any {
     it is UnknownHostException || it is ConnectException || it is SocketTimeoutException
+}
+
+// The shared AI allowance is used up. Asking again only makes it worse.
+fun Throwable.isQuotaError(): Boolean {
+    val text = generateSequence(this) { it.cause }
+        .joinToString(" ") { it.message.orEmpty() }
+        .lowercase()
+    return listOf("429", "quota", "exhausted", "rate limit", "rate_limit").any { it in text }
 }
 
 class AiClothingAnalyzer @Inject constructor(
@@ -104,11 +113,14 @@ class AiClothingAnalyzer @Inject constructor(
                         isClothing = json.optBoolean("is_clothing", true),
                         box = box
                     )
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     lastError = e
                     Log.w("AiAnalyzer", "Model $name attempt $attempt failed: ${e.message}")
-                    // No internet: retrying will not help, so say so at once
-                    if (e.isNetworkError()) throw e
+                    // No internet: retrying will not help, so say so at once.
+                    // Allowance used up (429): retrying would use even more of it, so stop at once.
+                    if (e.isNetworkError() || e.isQuotaError()) throw e
                     delay(1500)
                 }
             }
@@ -116,9 +128,11 @@ class AiClothingAnalyzer @Inject constructor(
         throw lastError ?: IllegalStateException("AI analysis failed")
     }
 
-    fun loadBitmap(uri: Uri): Bitmap {
+    // A copy of the photo in memory. It is only read, never saved, so it is not shrunk further.
+    // The AI gets the default 1024 px copy. The cut-out uses a bigger one so it stays sharp.
+    fun loadBitmap(uri: Uri, maxSize: Int = 1024, quality: Int = 80): Bitmap {
         val bitmap = try {
-            val dataUri = ImageCompressor.toDataUri(context, uri, maxSize = 1024, quality = 80)
+            val dataUri = ImageCompressor.toDataUri(context, uri, maxSize = maxSize, quality = quality)
             val bytes = Base64.decode(dataUri.substringAfter("base64,"), Base64.DEFAULT)
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         } catch (e: Exception) {
