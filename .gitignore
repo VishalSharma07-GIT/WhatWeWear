@@ -6,9 +6,6 @@
 .gradle/
 build/
 
-# Local configuration
-local.properties
-
 # Android Studio generated
 captures/
 .externalNativeBuild/
@@ -16,9 +13,14 @@ captures/
 
 # macOS
 .DS_Store
-# Secrets and signing keys
+
+# Secrets and signing keys: never upload these
 app/google-services.json
+google-services*.json
 *.jks
 *.keystore
 keystore.properties
 local.properties
+
+# Build output
+app/release/
